@@ -1,0 +1,372 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../data/character_data.dart';
+import '../data/ending_narrative_data.dart';
+import '../data/level_data.dart';
+import '../models/ending.dart';
+import '../models/level.dart';
+import '../services/audio_service.dart';
+import '../utils/game_constants.dart';
+import '../widgets/character/character_portrait.dart';
+import '../widgets/ending_scene_backdrop.dart';
+import '../widgets/game_button.dart';
+import 'gameplay_screen.dart';
+
+/// Fallout 2-inspired context-specific Game Over screen.
+/// Renders a gritty sepia vignette illustration + typewriter epilogue narration
+/// tailored to the player's actual failure cause.
+class GameOverScreen extends StatefulWidget {
+  const GameOverScreen({
+    super.key,
+    required this.result,
+  });
+
+  final LevelResult result;
+
+  @override
+  State<GameOverScreen> createState() => _GameOverScreenState();
+}
+
+class _GameOverScreenState extends State<GameOverScreen> {
+  late GameOverNarrative _narrative;
+  late String _fullNarration;
+  Timer? _typewriterTimer;
+  int _visibleChars = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNarrative();
+    AudioService.instance.playGameOverTone();
+  }
+
+  @override
+  void didUpdateWidget(covariant GameOverScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.result.gameOverReason != widget.result.gameOverReason ||
+        oldWidget.result.levelNumber != widget.result.levelNumber) {
+      _visibleChars = 0;
+      _loadNarrative();
+    }
+  }
+
+  void _loadNarrative() {
+    final reason =
+        widget.result.gameOverReason ?? GameOverReason.preservationFailed;
+    _narrative = EndingNarrativeData.gameOverFor(reason);
+    _fullNarration = _narrative.narrationParagraphsTh.join('\n\n');
+    _startTypewriter();
+  }
+
+  void _startTypewriter() {
+    _typewriterTimer?.cancel();
+    _typewriterTimer = Timer.periodic(const Duration(milliseconds: 22), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_visibleChars >= _fullNarration.length) {
+        t.cancel();
+        return;
+      }
+      setState(() {
+        _visibleChars = (_visibleChars + 3).clamp(0, _fullNarration.length);
+      });
+    });
+  }
+
+  void _revealAllImmediately() {
+    if (_visibleChars >= _fullNarration.length) return;
+    _typewriterTimer?.cancel();
+    setState(() {
+      _visibleChars = _fullNarration.length;
+    });
+  }
+
+  @override
+  void dispose() {
+    _typewriterTimer?.cancel();
+    _typewriterTimer = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isTypingDone = _visibleChars >= _fullNarration.length;
+    final shownText = _fullNarration.substring(0, _visibleChars);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF1A140F),
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _revealAllImmediately,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            EndingSceneBackdrop(
+              sceneKey: _narrative.sceneKey,
+              assetPath: _narrative.assetPath,
+              isGameOver: true,
+            ),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 700;
+                  return Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 14 : 24,
+                      vertical: compact ? 10 : 16,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Top Fallout-style dossier banner (responsive for 640px+ width)
+                        Row(
+                          children: [
+                            Flexible(
+                              flex: 6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF3E2723)
+                                      .withValues(alpha: 0.9),
+                                  border: Border.all(
+                                    color: const Color(0xFFD7A86E),
+                                    width: 1.4,
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  _narrative.codeTag,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFD54F),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              flex: 4,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.65),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: Colors.white24),
+                                  ),
+                                  child: Text(
+                                    'ด่านที่ ${widget.result.levelNumber}: ${widget.result.levelTitleTh}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFFE0D2B8),
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        // Headline
+                        Text(
+                          _narrative.headlineTh,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: const Color(0xFFFFD180),
+                            fontSize: compact ? 19 : 23,
+                            fontWeight: FontWeight.w900,
+                            shadows: const [
+                              Shadow(
+                                color: Colors.black,
+                                offset: Offset(0, 2),
+                                blurRadius: 6,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          _narrative.subtitleEn,
+                          style: const TextStyle(
+                            color: Color(0xFFB8A286),
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.6,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        // Typewriter Narrative Box + Lesson Note
+                        Expanded(
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF17110C)
+                                  .withValues(alpha: 0.84),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFF8D6E63),
+                                width: 1.8,
+                              ),
+                            ),
+                            child: SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    shownText.isEmpty ? ' ' : shownText,
+                                    style: const TextStyle(
+                                      color: Color(0xFFF3E5CF),
+                                      fontSize: 13.5,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                  if (!isTypingDone) ...[
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'แตะหน้าจอเพื่อแสดงข้อความทั้งหมด...',
+                                      style: TextStyle(
+                                        color: Color(0xFFA1887F),
+                                        fontSize: 10.5,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF3A1D19)
+                                          .withValues(alpha: 0.85),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: const Color(0xFFE57373)
+                                            .withValues(alpha: 0.6),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        MintPortrait(
+                                          expression: CharacterData
+                                              .gameOverEncouragement(
+                                            widget.result.gameOverReason ??
+                                                GameOverReason
+                                                    .preservationFailed,
+                                          ).expression,
+                                          size: 46,
+                                          showFrame: false,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              if (widget
+                                                      .result.failureReasonTh !=
+                                                  null) ...[
+                                                Text(
+                                                  'สาเหตุล่าสุด: ${widget.result.failureReasonTh}',
+                                                  style: const TextStyle(
+                                                    color: Color(0xFFFFCDD2),
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                              ],
+                                              Text(
+                                                '${_narrative.lessonNoteTh}\nมิ้น: ${CharacterData.gameOverEncouragement(widget.result.gameOverReason ?? GameOverReason.preservationFailed).textTh}',
+                                                style: const TextStyle(
+                                                  color: Color(0xFFFFE0B2),
+                                                  fontSize: 11.8,
+                                                  height: 1.35,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        // Action Buttons
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 6,
+                              child: GameButton(
+                                label:
+                                    'ย้อนกลับไปแก้ไขภารกิจ (เล่นด่านนี้อีกครั้ง)',
+                                icon: Icons.replay_rounded,
+                                compact: compact,
+                                expand: true,
+                                backgroundColor: GameColors.orangePrimary,
+                                onPressed: () {
+                                  final retryLevel = LevelData.byNumber(
+                                    widget.result.levelNumber,
+                                  );
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          GameplayScreen(level: retryLevel),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 4,
+                              child: GameButton(
+                                label: 'กลับสู่เมนูหลัก',
+                                icon: Icons.home_rounded,
+                                compact: compact,
+                                expand: true,
+                                backgroundColor: const Color(0xFF5D4037),
+                                onPressed: () {
+                                  Navigator.of(context)
+                                      .popUntil((route) => route.isFirst);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
