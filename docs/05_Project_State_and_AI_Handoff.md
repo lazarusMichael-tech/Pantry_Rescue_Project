@@ -29,16 +29,18 @@
    - คนหม้อแยมบนฉาก Flame โดยตรงในด่าน 6 (`JamPotComponent`)
    - มินิเกมบรรจุภัณฑ์และติดฉลากแบบ 2 ขั้นตอนในด่าน 7 (`PackagingStage`: ลากวัตถุดิบลงภาชนะ -> ลากสติกเกอร์ 2 ชิ้นลงบนภาชนะไม่ให้ซ้อนทับ -> อนิเมชั่นซีลปิดผนึก 0.75 วินาที)
 3. **แก้บั๊ก Flame อนิเมชั่นวนลูปทุก 1 วินาที:** แยก `GameWidget<PantryRescueGame>` ออกจาก `ListenableBuilder` ใน `gameplay_screen.dart` และเพิ่มตัวกัน `_lastLayoutSize` (`> 0.5 px`) ใน `PantryRescueGame.onGameResize`
-4. **ระบบตัวละครผู้ช่วย "มิ้น (MINT)":** ใช้ไฟล์ภาพ PNG โปร่งใสต้นฉบับ 4 อารมณ์ (`normal`, `talking`, `pout`, `worried`) พร้อมระบบ Mixed `Auto` + `Tap` Dialogue, แถบข้าง `~27%` บนจอ `>= 740 px` (และย่อเป็นแถบบนระหว่าง Phase ลากบน Flame), การจำ Intro ด่านที่ดูแล้วผ่าน `SharedPreferences`, และสคริปต์ภาษาไทยครบทั้ง 9 หน้าจอ
-5. **ฉากแพ้แบบ Fallout 2 & ฉากจบหลายรูปแบบ (Multiple Endings):**
-   - `GameOverScreen`: 3 สาเหตุการแพ้ (`GameOverReason`) แสดงภาพซีเปียหม่น (สร้างด้วย Vector `EndingSceneBackdrop`) พร้อมบทบรรยายและบทเรียนความปลอดภัยอาหาร
-   - `EndingCutsceneScreen`: 3 ระดับฉากจบ (`EndingTier`: Normal `< 18` ดาว, Good `18–26` ดาว, True Golden `27–30` ดาว)
-6. **สารานุกรมความรู้ (`EncyclopediaScreen`):** ครอบคลุม 6 วิธีถนอมอาหาร สัญญาณอาหารเสื่อมสภาพ สูตรปลอดภัยเชิงแนวคิด 2 รายการ และแหล่งอ้างอิงวิชาการมาตรฐาน 4 แห่ง
+4. **ระบบตัวละครผู้ช่วย "มิ้น (MINT)" (Tsundere-Sincere Rewrite + Watermark Clip):** ใช้ไฟล์ภาพ PNG โปร่งใสต้นฉบับ 4 อารมณ์ (`normal`, `talking`, `pout`, `worried`) โดยไม่แก้ไขไฟล์ต้นฉบับ พร้อม `_MintWatermarkClipper` ตัดมุมลายน้ำบนกรอบพื้นหลังสีโกโก้อบอุ่นคอนทราสต์สูง, บทพูดสาวซึนเดเระที่จริงใจผูกเหตุผลวิทยาศาสตร์การอาหาร, แถบข้าง `~27%`, และบทบาทลึกซึ้งในฉากแพ้/ฉากจบ
+5. **ภาพอาหารและภาชนะ 2D PNG สมจริง (`assets/images/foods/`):** เพิ่มไฟล์ PNG โปร่งใส `256×256` จำนวน **26 รายการ** + ฉากหลังครัวเมนูหลัก `assets/images/ui/main_menu_kitchen_bg.png` (`1024×576`) พร้อมระบบ `FoodAssetCatalog` และ `FoodSpriteCache` (`unawaited` warmup ใน Flame) และ `CustomPainter` Fallback แบบหลายเลเยอร์
+6. **อัปเกรดหน้าจอและฉากแพ้ Fallout 2 / Multiple Endings:**
+   - `MainMenuScreen`: ฉากหลังห้องครัวไม้แสงเช้า, ป้ายไม้แกะสลัก 3 มิติพร้อมหมุดทองเหลืองและตราประทับดาว, การ์ดมิ้นขนาดใหญ่แตะคุยสุ่มบทพูดได้, และ `GameButton` มีมิติเงา/ไฮไลต์ (`isPrimaryHero`)
+   - `LevelSelectionScreen`: พื้นหลังแผนที่เส้นทางเสบียงกู้ภัย (`_MissionMapBackdropPainter`)
+   - `EncyclopediaScreen`: สไตล์สมุดบันทึกปกหนัง/คั่นหน้ากระดาษถนอมสายตา
+   - `GameOverScreen` & `EndingCutsceneScreen`: ภาพซีเปีย/แสงทองคู่กับช่วง **"บทส่งท้ายจากหัวใจของมิ้น"** 2 จังหวะเปลี่ยนสีหน้าและคำพูดตามสาเหตุ/จำนวนดาวรวม
 
-### ผลการตรวจสอบล่าสุด (ยืนยันหลังแก้ไขโค้ดครั้งสุดท้าย — ไม่มีการแก้โค้ด Dart เพิ่มเติมหลังผลลัพธ์นี้)
+### ผลการตรวจสอบล่าสุด (ยืนยันหลังแก้ไขโค้ดครั้งสุดท้าย)
 - `flutter analyze`: **`No issues found!`** (0 errors, 0 warnings, 0 infos)
-- `flutter test`: **`47/47` tests passed** ครบทั้ง 6 ไฟล์ทดสอบ (`endings_and_gameover_test.dart`, `gameplay_upgrades_test.dart`, `mint_character_test.dart`, `preservation_simulator_test.dart`, `save_service_test.dart`, `widget_test.dart`)
-- `flutter build apk --debug`: **`√ Built build\app\outputs\flutter-apk\app-debug.apk`** (Exit code `0`)
+- `flutter test`: **`51/51` tests passed** ครบทั้ง 7 ไฟล์ทดสอบ (`endings_and_gameover_test.dart`, `gameplay_upgrades_test.dart`, `mint_character_test.dart`, `preservation_simulator_test.dart`, `save_service_test.dart`, `visual_and_narrative_overhaul_test.dart`, `widget_test.dart`)
+- `flutter build apk --debug`: **`√ Built build\app\outputs\flutter-apk\app-debug.apk`** (Exit code `0`, 17.2s)
 
 ---
 
@@ -46,7 +48,7 @@
 
 ```text
 PANTRY_RESCUE_Project/
-├── pubspec.yaml                                  # Dependencies + assets/images/character/
+├── pubspec.yaml                                  # Dependencies + character, foods, ui assets
 ├── android/
 │   ├── build.gradle.kts                          # Root Gradle config
 │   └── app/build.gradle.kts                      # Pin ndkVersion = "30.0.16248370" (ห้ามถอย)
@@ -58,11 +60,15 @@ PANTRY_RESCUE_Project/
 │   └── 05_Project_State_and_AI_Handoff.md        # เอกสารสรุปสเตจปัจจุบันและ AI Handoff (ไฟล์นี้)
 ├── assets/
 │   └── images/
-│       └── character/                            # ภาพ PNG 330x330 โปร่งใสต้นฉบับของ MINT
-│           ├── normal.png
-│           ├── talking.png
-│           ├── pout.png
-│           └── worried.png
+│       ├── character/                            # ภาพ PNG 330x330 โปร่งใสต้นฉบับของ MINT
+│       │   ├── normal.png
+│       │   ├── talking.png
+│       │   ├── pout.png
+│       │   └── worried.png
+│       ├── foods/                                # ภาพ 2D PNG โปร่งใส 256x256 (26 รายการ: สด/สุกงอม/เสีย/ภาชนะ)
+│       │   └── (banana*, mango*, fish*, tomato*, chili, cucumber, leafy_green, ginger, spider_flower, cabbage, soybean, milk, can_*, vacuum_pouch, sterile_jar, open_basket, thin_paper, loose_plastic, metal_tin, open_bowl)
+│       └── ui/
+│           └── main_menu_kitchen_bg.png          # ฉากหลังห้องครัวกู้ภัยแสงเช้า 1024x576
 ├── .agents/skills/                               # Antigravity Workspace Skills ที่ติดตั้งไว้
 │   ├── animate/
 │   ├── emil-design-eng/
@@ -82,55 +88,57 @@ PANTRY_RESCUE_Project/
 │   ├── data/
 │   │   ├── level_data.dart                       # ข้อมูลด่าน 1–10 ครบทุก Phase, Quiz, Prep, Steps, QC
 │   │   ├── ingredient_data.dart                  # วัตถุดิบ 20 รายการ (ทั้งสด, สุกงอม, และเสื่อมเสีย/บวมพอง)
+│   │   ├── food_asset_catalog.dart               # แมป visualKey & spoilageSign -> assets/images/foods/*.png
 │   │   ├── preservation_data.dart                # สารานุกรม 6 วิธี, สัญญาณเสื่อมเสีย, สูตรปลอดภัย, 4 แหล่งอ้างอิง
 │   │   ├── ending_narrative_data.dart            # บทบรรยาย Game Over 3 แบบ + Ending 3 ระดับ
-│   │   └── character_data.dart                   # บทพูดทั้งหมดของ MINT ทุกด่าน/ทุกเหตุการณ์/ทุกหน้าจอ
+│   │   └── character_data.dart                   # บทพูด Tsundere-Sincere ของ MINT ครบทุกหน้าจอ/ด่าน/ฉากจบ
 │   ├── services/
 │   │   ├── save_service.dart                     # SharedPreferences persistence (Non-blocking unawaited queue)
 │   │   ├── audio_service.dart                    # SystemSound/Haptic fallbacks + MINT throttled dialogue cues
 │   │   └── character_dialogue_service.dart       # จำด่านที่เคยดู MINT Intro แล้ว (pantry_mint_seen_level_intros)
 │   ├── game/
-│   │   ├── pantry_rescue_game.dart               # FlameGame root, responsive layout & _lastLayoutSize guard
+│   │   ├── pantry_rescue_game.dart               # FlameGame root, unawaited FoodSpriteCache warmup, _lastLayoutSize guard
 │   │   ├── components/
-│   │   │   ├── kitchen_background_component.dart # ฉากครัว 2D Cozy Cartoon ตาม themeKey ของด่าน
+│   │   │   ├── kitchen_background_component.dart # ฉากครัว 2D Cozy Cartoon พร้อมชั้นโหล, หน้าต่างแสงแดด, สมุนไพรแขวน
 │   │   │   ├── food_tray_component.dart          # ถาดวางวัตถุดิบและไอคอนตกแต่งบนฉาก
 │   │   │   ├── station_zone_component.dart       # โซนรับวัตถุดิบ (Prep/Safe Tray/Spoiled Waste Bin)
-│   │   │   ├── ingredient_token_component.dart   # ตัววัตถุดิบลากได้ + Free-slide Inertia + Pure Silhouette
+│   │   │   ├── ingredient_token_component.dart   # ตัววัตถุดิบลากได้ + PNG Sprite + Free-slide Inertia + Fallback Painter
 │   │   │   ├── sun_drying_components.dart        # ด่าน 3: MovingFlyComponent, MeshNetControlComponent, SunDryingRackComponent
 │   │   │   ├── jam_pot_component.dart            # ด่าน 6: หม้อกวนผลไม้แตะ/คนบนฉาก Flame
-│   │   │   ├── packaging_minigame_components.dart# ด่าน 7: ลากอาหารใส่ภาชนะ + ลากสติกเกอร์ติดฉลาก
+│   │   │   ├── packaging_minigame_components.dart# ด่าน 7: ลากอาหารใส่ภาชนะ PNG + ลากสติกเกอร์ติดฉลาก
 │   │   │   ├── feedback_effect_component.dart    # ข้อความลอยตอบสนอง (+คะแนน/เตือน) บนฉาก Flame
 │   │   │   └── character/
 │   │   │       ├── character_expression.dart     # Enum CharacterExpression (8 ค่า; 4 PNG จริง + fallback)
 │   │   │       ├── character_controller.dart     # Mixed Auto/Tap queue, anti-stacking, pause/resume, skip
 │   │   │       └── character_component.dart      # MintCharacterComponent สำหรับ Flame canvas
 │   │   └── systems/
+│   │       ├── food_sprite_cache.dart            # Synchronous 60 FPS Sprite cache (Flame.images, FakeAsync safe)
 │   │       ├── gameplay_controller.dart          # State & logic ทั้ง 10 ด่าน, สุ่มลำดับ, หัวใจ, ดาว, Timer
 │   │       ├── preservation_simulator.dart       # Dehydration, SunDrying, Pickling, Fermentation, Thermal simulators
 │   │       ├── quality_check_generator.dart      # สุ่มคิวตรวจคุณภาพ + Fallback spoilage items
 │   │       └── packaging_label_validator.dart    # LabelPlacementValidator (isInside + !rect1.overlaps(rect2))
 │   ├── screens/
-│   │   ├── main_menu_screen.dart                 # หน้าเมนูหลัก, เล่นต่อ, เลือกด่าน, สารานุกรม, ตั้งค่า, ฉากจบ
-│   │   ├── level_selection_screen.dart           # เลือกด่าน 1–10 + ดาวสะสมรวม + แถบ MINT
+│   │   ├── main_menu_screen.dart                 # ฉากครัวไม้, ป้ายแกะสลัก, การ์ดมิ้นแตะคุยได้, ปุ่ม 3 มิติ
+│   │   ├── level_selection_screen.dart           # แผนที่เส้นทางกู้ภัย 10 ด่าน + ดาวสะสม + แถบ MINT
 │   │   ├── gameplay_screen.dart                  # หน้าเล่นเกมหลัก (Permanent Row + GameWidget + Panels)
 │   │   ├── result_screen.dart                    # สรุปผลผ่านด่าน + ดาว + ข้อคิดความรู้ + MINT
-│   │   ├── game_over_screen.dart                 # ฉากแพ้สไตล์ Fallout 2 (แยกตาม GameOverReason)
-│   │   ├── ending_cutscene_screen.dart           # ฉากจบหลายรูปแบบตามจำนวนดาวรวม
-│   │   ├── encyclopedia_screen.dart              # สารานุกรม 6 วิธี, สัญญาณเสีย, สูตรปลอดภัย, 4 อ้างอิง
+│   │   ├── game_over_screen.dart                 # ฉากแพ้ Fallout 2 + MINT Heartfelt Vow Panel
+│   │   ├── ending_cutscene_screen.dart           # ฉากจบ 3 ระดับดาว + MINT's Epilogue 2 จังหวะ
+│   │   ├── encyclopedia_screen.dart              # สารานุกรมสมุดบันทึกปกหนัง/กระดาษถนอมสายตา
 │   │   └── settings_screen.dart                  # ตั้งค่า BGM/SFX, ดู Tutorial ซ้ำ, รีเซ็ตเซฟ
 │   └── widgets/
-│       ├── cartoon_visuals.dart                  # วาดเวกเตอร์อาหาร/ภาชนะ/สัญลักษณ์ด้วย CustomPainter
+│       ├── cartoon_visuals.dart                  # CartoonFoodIcon โหลด PNG อาหารจริง + spoilage overlay + CustomPainter fallback
 │       ├── ending_scene_backdrop.dart            # วาดฉากเวกเตอร์ Game Over & 3 Endings พร้อมโทนซีเปีย/ทอง
-│       ├── game_button.dart                      # ปุ่มกดสไตล์ Cozy Wood/Cartoon
+│       ├── game_button.dart                      # ปุ่มเกม 2D มีไฮไลต์/เงา 3 มิติ + isPrimaryHero
 │       ├── ingredient_card.dart                  # การ์ดแสดงข้อมูลวัตถุดิบ
 │       ├── progress_bar.dart                     # แถบความคืบหน้าสีเขียว/ส้ม
 │       ├── shimmer_card.dart                     # การ์ดไฮไลต์แบบปลอดภัยต่อ FakeAsync (ไม่ใช้ repeat ticker)
 │       ├── tutorial_overlay.dart                 # Overlay สอนวิธีเล่นครั้งแรก
 │       ├── character/
-│       │   ├── character_portrait.dart           # MintPortrait แสดงภาพ PNG ตามอารมณ์
+│       │   ├── character_portrait.dart           # MintPortrait + _MintWatermarkClipper + Dark Cocoa Frame + goldenGlow
 │       │   ├── character_dialogue_box.dart       # กล่องบทพูด Auto/Tap + ปุ่มถัดไป/ข้าม
 │       │   ├── character_tap_button.dart         # ปุ่มเรียก/ซ่อนหน้าต่าง MINT
-│       │   └── character_panel.dart              # CharacterSidePanel (~27%) & CharacterCompactBanner
+│       │   └── character_panel.dart              # CharacterSidePanel (~27%) & CharacterCompactBanner (portrait 42px)
 │       └── gameplay/
 │           ├── gameplay_hud_bar.dart             # แถบ HUD ด้านบน (ด่าน, แถบความคืบหน้า, หัวใจ, คะแนน, MINT, Pause)
 │           ├── gameplay_phase_panels.dart        # UI แผงคำถาม, เรียงลำดับ, หมัก, FIFO, Slim Info Bar
@@ -141,7 +149,8 @@ PANTRY_RESCUE_Project/
     ├── mint_character_test.dart                  # ทดสอบ MINT queue, skip, persistent seen intros, 9 หน้าจอ
     ├── endings_and_gameover_test.dart            # ทดสอบ GameOverReason ทั้ง 3 และ EndingTier ทั้ง 3
     ├── preservation_simulator_test.dart          # ทดสอบสูตรจำลองความชื้น/aw/ดอง/หมัก/กวน
-    └── save_service_test.dart                    # ทดสอบเซฟ/โหลด/รีเซ็ต SharedPreferences
+    ├── save_service_test.dart                    # ทดสอบเซฟ/โหลด/รีเซ็ต SharedPreferences
+    └── visual_and_narrative_overhaul_test.dart   # ทดสอบ 26 PNG อาหาร + kitchen bg + Tsundere MINT + Epilogue beats + 640x360 overflow
 ```
 
 ---
@@ -190,14 +199,15 @@ PANTRY_RESCUE_Project/
 
 ## 4. ระบบสำคัญเพิ่มเติม (Major Subsystems)
 
-### 4.1 ตัวละครผู้ช่วย "มิ้น (MINT)"
-- **บุคลิกภาพ:** ผู้ช่วยครัวกู้ภัยพูดจานิ่งๆ กวนเล็กน้อยแบบ Deadpan-Witty คอยแนะนำหลักสุขาภิบาลอาหารและตักเตือนเมื่อผู้เล่นพลาด
+### 4.1 ตัวละครผู้ช่วย "มิ้น (MINT)" (Tsundere-Sincere)
+- **บุคลิกภาพ:** สาวซึนเดเระที่ปากแข็ง ขี้เก๊กหน้านิ่ง แอบบ่นประชด ("เจ้าบื้อ") แต่ลึกๆ ห่วงใยผู้เล่นและผู้ประสบภัยสุดหัวใจ พร้อมแทรกเหตุผลวิทยาศาสตร์การอาหารที่จำขึ้นใจ (เช่น ค่า $a_w$, Case Hardening, พิษโบทูลินัม) ในทุกคำพูด
 - **ไฟล์ภาพที่บันเดิลจริงใน `assets/images/character/`:**
-  - มี 4 ไฟล์ขนาด `330×330` พื้นหลังโปร่งใส: `normal.png`, `talking.png`, `pout.png`, `worried.png`
+  - มี 4 ไฟล์ขนาด `330×330` พื้นหลังโปร่งใสต้นฉบับ (ห้ามแก้ไขไฟล์ภาพ): `normal.png`, `talking.png`, `pout.png`, `worried.png`
+  - `MintPortrait` ใช้ `_MintWatermarkClipper` ครอปเฉพาะมุมลายน้ำซ้ายบนออกอย่างแนบเนียน พร้อมวางบนกรอบพื้นหลังสีโกโก้อบอุ่นคอนทราสต์สูง (และ `goldenGlow` สำหรับ True Golden Ending)
   - Enum `CharacterExpression` รองรับ 8 ค่า โดยอีก 4 ค่า (`happy`, `determined`, `thinking`, `relieved`) จะ map fallback กลับไปยัง 4 ไฟล์หลักอย่างปลอดภัย (`hasDedicatedAsset` สำหรับตรวจเช็ก)
-- **ระบบบทพูด (`CharacterController` & `CharacterDialogueService`):**
-  - รองรับคิวบทพูดแบบผสม **`Auto`** (เลือนหายเองเมื่อครบเวลา) และ **`Tap`** (รอผู้เล่นกดปุ่มถัดไป/ข้าม)
-  - หยุด/เดินต่อตามสถานะ Pause ของเกม, ป้องกันบทพูดซ้อนทับ (Anti-stacking), และจำ Intro ของแต่ละด่านผ่านคีย์ `pantry_mint_seen_level_intros` เพื่อให้เล่นซ้ำแล้วข้ามได้ไว
+- **ระบบบทพูด & บทบาทในฉากจบ (`CharacterController`, `CharacterDialogueService`, `CharacterData`):**
+  - รองรับคิวบทพูดแบบผสม **`Auto`** และ **`Tap`**, หยุด/เดินต่อตามการ Pause, จำ Intro ของแต่ละด่าน (`pantry_mint_seen_level_intros`)
+  - `gameOverHeartfeltLines(reason)` (2 จังหวะต่อสาเหตุ) และ `endingEpilogueBeats(tier)` (2 จังหวะเปลี่ยนสีหน้าและคำพูดส่งท้ายใน `EndingCutsceneScreen`)
 - **การแสดงผลใน `GameplayScreen`:**
   - ใช้โครงสร้าง `Row` ถาวร (`Expanded(gameplayStack)` + `ListenableBuilder` สำหรับ Side Panel) เพื่อ **ไม่ให้มีการ Reparent `GameWidget`**
   - บนจอความกว้าง `>= 740 px`: แสดง Side Panel ด้านขวา `~27%` ในช่วงข้อความ/วางแผน และพับเป็น `CharacterCompactBanner` ด้านบนอัตโนมัติระหว่าง Phase ลากบน Flame Canvas (`preparation`, ด่าน 3, ด่าน 6, ด่าน 7, `qualityCheck`)
@@ -259,11 +269,10 @@ PANTRY_RESCUE_Project/
 
 ## 6. สิ่งที่ยังเปิดไว้สำหรับเฟสถัดไป (Optional Future Enhancements)
 
-โปรเจกต์ทำงานได้สมบูรณ์ด้วย Vector + 4 MINT PNG แล้ว แต่หากต้องการยกระดับงานศิลป์และเสียงในอนาคต สามารถเติมสิ่งเหล่านี้ได้ทันที (จุดเชื่อมต่อในโค้ดเตรียมไว้แล้ว):
+โปรเจกต์มีภาพอาหาร/ภาชนะ 2D PNG จริงครบ 26 รายการ, `main_menu_kitchen_bg.png`, และ MINT 4 อารมณ์แล้ว หากต้องการต่อยอดเพิ่มเติมในอนาคต:
 1. **ภาพตัวละคร MINT เพิ่มเติม 4 อารมณ์** ใน `assets/images/character/`: `happy.png`, `determined.png`, `thinking.png`, `relieved.png` (และอัปเดต `CharacterExpression` switch case + `hasDedicatedAsset`)
-2. **ภาพประกอบฉาก Game Over & Ending 6 ภาพ** ใน `assets/images/endings/`: `gameover_quality.png`, `gameover_preservation.png`, `gameover_storage.png`, `ending_normal.png`, `ending_good.png`, `ending_golden.png` (และประกาศใน `pubspec.yaml` + เปิดโหลดภาพคู่กับ `EndingSceneBackdrop`)
+2. **ภาพประกอบฉาก Game Over & Ending 6 ภาพ** ใน `assets/images/endings/`: `gameover_quality.png`, `gameover_preservation.png`, `gameover_storage.png`, `ending_normal.png`, `ending_good.png`, `ending_golden.png` (และประกาศใน `pubspec.yaml` เพื่อแทน/เสริม `EndingSceneBackdrop`)
 3. **ไฟล์เสียง BGM & SFX จริง** ใน `assets/audio/` พร้อมแพ็กเกจ `flame_audio` หรือ `audioplayers` เชื่อมเข้า `AudioService`
-4. **Sprite วัตถุดิบ/ฉาก PNG แทน `CustomPainter`** หากทีมศิลป์ผลิตไฟล์ภาพสำเร็จรูปเพิ่มเติม
 
 ---
 

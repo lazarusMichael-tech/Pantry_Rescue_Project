@@ -174,13 +174,14 @@ class CharacterController extends ChangeNotifier {
       return;
     }
     _isPanelExpanded = true;
-    _audio.playDialoguePop();
+    _audio.playPanelToggle();
     _safeNotify();
   }
 
   void collapsePanel() {
     if (_disposed) return;
     _isPanelExpanded = false;
+    _audio.playDialogueClick();
     _safeNotify();
   }
 
@@ -330,7 +331,8 @@ class CharacterController extends ChangeNotifier {
         showDialogue(
           const [
             CharacterDialogueLine(
-              textTh: 'ภารกิจสำเร็จ... วันนี้เราทำงานได้ดีเลยนะ',
+              textTh:
+                  'ภารกิจสำเร็จ... ฮึ ก็แค่ประคองมาตรฐานความปลอดภัยได้พอดีเป๊ะนั่นแหละ ทำดีแล้วล่ะ!',
               expression: CharacterExpression.normal,
               mode: DialogueMode.auto,
             ),

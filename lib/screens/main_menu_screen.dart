@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/character_data.dart';
+import '../data/food_asset_catalog.dart';
 import '../data/level_data.dart';
 import '../data/preservation_data.dart';
+import '../game/components/character/character_expression.dart';
 import '../services/audio_service.dart';
 import '../services/save_service.dart';
 import '../utils/game_constants.dart';
@@ -17,8 +19,9 @@ import 'gameplay_screen.dart';
 import 'level_selection_screen.dart';
 import 'settings_screen.dart';
 
-/// Main Menu Screen in Landscape 2-column layout with all 6 actions active:
-/// เริ่มเกม, เลือกด่าน, คู่มือการเล่น, สารานุกรม, ตั้งค่า, เครดิต.
+/// Main Menu Screen overhauled as a sunlit cozy rescue kitchen with carved
+/// timber game signboard, embossed star seal, large interactive Tsundere MINT
+/// companion portrait, and tactile 3D game buttons.
 class MainMenuScreen extends StatefulWidget {
   const MainMenuScreen({super.key});
 
@@ -34,7 +37,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   void initState() {
     super.initState();
     SaveService.instance.loadProgress();
-    AudioService.instance.startBgm();
+    AudioService.instance.playBgm(BgmTrack.menu);
   }
 
   Future<void> _startCurrentLevel(int levelNumber) async {
@@ -44,6 +47,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         builder: (_) => GameplayScreen(level: targetLevel),
       ),
     );
+    if (mounted) {
+      AudioService.instance.playBgm(BgmTrack.menu);
+    }
   }
 
   Future<void> _openLevelSelection() async {
@@ -52,6 +58,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         builder: (_) => const LevelSelectionScreen(),
       ),
     );
+    if (mounted) {
+      AudioService.instance.playBgm(BgmTrack.menu);
+    }
   }
 
   Future<void> _openEncyclopedia() async {
@@ -60,6 +69,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         builder: (_) => const EncyclopediaScreen(),
       ),
     );
+    if (mounted) {
+      AudioService.instance.playBgm(BgmTrack.menu);
+    }
   }
 
   Future<void> _openSettings() async {
@@ -68,6 +80,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         builder: (_) => const SettingsScreen(),
       ),
     );
+    if (mounted) {
+      AudioService.instance.playBgm(BgmTrack.menu);
+    }
+  }
+
+  void _cycleMintGreeting() {
+    AudioService.instance.playDialoguePop();
+    setState(() => _greetingIndex++);
   }
 
   void _showCreditsDialog() {
@@ -160,18 +180,37 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           final progress = SaveService.instance.progress;
           final greeting = CharacterData.mainMenuGreetings[
               _greetingIndex % CharacterData.mainMenuGreetings.length];
+
           return Stack(
+            fit: StackFit.expand,
             children: [
-              // Soft cartoon kitchen wallpaper gradient
-              Container(
-                decoration: const BoxDecoration(
+              // 1. Cozy illustrated wooden rescue kitchen scene backdrop
+              Image.asset(
+                FoodAssetCatalog.mainMenuBackdropPath,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        GameColors.creamBackground,
+                        Color(0xFFFFF0D4),
+                        Color(0xFFE8F5E9),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              // Subtle warm sunlit scrim for crisp foreground legibility
+              DecoratedBox(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                     colors: [
-                      GameColors.creamBackground,
-                      Color(0xFFFFF0D4),
-                      Color(0xFFE8F5E9),
+                      const Color(0xFF3E2723).withValues(alpha: 0.14),
+                      const Color(0xFF2B1A12).withValues(alpha: 0.34),
                     ],
                   ),
                 ),
@@ -182,325 +221,602 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     final compact = constraints.maxWidth < 700;
                     return Padding(
                       padding: EdgeInsets.symmetric(
-                        horizontal: compact ? 12 : 20,
-                        vertical: compact ? 10 : 14,
+                        horizontal: compact ? 10 : 18,
+                        vertical: compact ? 6 : 12,
                       ),
                       child: Row(
                         children: [
-                          // Left Hero Brand Panel with one-shot ShimmerCard
+                          // LEFT HERO: Carved Wood Title Signboard + Large Interactive MINT Card
                           Expanded(
                             flex: 5,
-                            child: ShimmerCard(
-                              borderRadius: BorderRadius.circular(24),
-                              child: Container(
-                                padding: EdgeInsets.all(compact ? 12 : 16),
-                                decoration: BoxDecoration(
-                                  color: GameColors.creamCard,
-                                  borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(
-                                    color: GameColors.woodBrown,
-                                    width: 3,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: GameColors.woodBrown
-                                          .withValues(alpha: 0.14),
-                                      offset: const Offset(0, 6),
-                                      blurRadius: 10,
+                            child: Column(
+                              children: [
+                                // Carved Wooden Rescue Kitchen Signboard
+                                Expanded(
+                                  flex: compact ? 11 : 12,
+                                  child: ShimmerCard(
+                                    borderRadius: BorderRadius.circular(22),
+                                    child: Container(
+                                      width: double.infinity,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: compact ? 10 : 14,
+                                        vertical: compact ? 7 : 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Color(0xFFFFFBF0),
+                                            Color(0xFFFFF0D4),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(22),
+                                        border: Border.all(
+                                          color: GameColors.woodBrown,
+                                          width: 3.4,
+                                        ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0xFF3E2723),
+                                            offset: Offset(0, 5),
+                                            blurRadius: 0,
+                                          ),
+                                          BoxShadow(
+                                            color: Colors.black38,
+                                            offset: Offset(0, 8),
+                                            blurRadius: 14,
+                                          ),
+                                        ],
+                                      ),
+                                      child: Stack(
+                                        children: [
+                                          // Corner brass rivets
+                                          const Positioned(
+                                            top: 0,
+                                            left: 0,
+                                            child: _BrassRivet(),
+                                          ),
+                                          const Positioned(
+                                            top: 0,
+                                            right: 0,
+                                            child: _BrassRivet(),
+                                          ),
+                                          const Positioned(
+                                            bottom: 0,
+                                            left: 0,
+                                            child: _BrassRivet(),
+                                          ),
+                                          const Positioned(
+                                            bottom: 0,
+                                            right: 0,
+                                            child: _BrassRivet(),
+                                          ),
+                                          Center(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: SizedBox(
+                                                width: compact ? 290 : 340,
+                                                child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    // Food & Jar showcase
+                                                    const Row(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      children: [
+                                                        CartoonFoodIcon(
+                                                          visualKey: 'banana',
+                                                          size: 38,
+                                                        ),
+                                                        SizedBox(width: 8),
+                                                        CartoonFoodIcon(
+                                                          visualKey:
+                                                              'pickle_jar',
+                                                          size: 46,
+                                                        ),
+                                                        SizedBox(width: 8),
+                                                        CartoonFoodIcon(
+                                                          visualKey: 'mango',
+                                                          size: 38,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    // Carved Wooden Title Crest
+                                                    Container(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                        horizontal: 14,
+                                                        vertical: 3,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        gradient:
+                                                            const LinearGradient(
+                                                          colors: [
+                                                            Color(0xFF795548),
+                                                            Color(0xFF4E342E),
+                                                          ],
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(14),
+                                                        border: Border.all(
+                                                          color: const Color(
+                                                              0xFFFFD54F),
+                                                          width: 1.8,
+                                                        ),
+                                                      ),
+                                                      child: Text(
+                                                        GameConstants
+                                                            .appTitleEn,
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                        style: TextStyle(
+                                                          color: const Color(
+                                                              0xFFFFE082),
+                                                          fontSize:
+                                                              compact ? 21 : 25,
+                                                          fontWeight:
+                                                              FontWeight.w900,
+                                                          letterSpacing: 1.6,
+                                                          shadows: const [
+                                                            Shadow(
+                                                              color:
+                                                                  Colors.black87,
+                                                              offset:
+                                                                  Offset(0, 2),
+                                                              blurRadius: 3,
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 3),
+                                                    const Text(
+                                                      GameConstants.appTitleTh,
+                                                      textAlign:
+                                                          TextAlign.center,
+                                                      style: TextStyle(
+                                                        color:
+                                                            GameColors.woodBrown,
+                                                        fontSize: 13.5,
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    // Ribbon + Golden Star Stamp Row
+                                                    Wrap(
+                                                      alignment:
+                                                          WrapAlignment.center,
+                                                      spacing: 6,
+                                                      runSpacing: 4,
+                                                      children: [
+                                                        Container(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .symmetric(
+                                                            horizontal: 9,
+                                                            vertical: 3,
+                                                          ),
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: GameColors
+                                                                .greenSoft,
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        16),
+                                                            border: Border.all(
+                                                              color: GameColors
+                                                                  .greenPrimary,
+                                                            ),
+                                                          ),
+                                                          child: const Text(
+                                                            GameConstants
+                                                                .appTagline,
+                                                            style: TextStyle(
+                                                              color: GameColors
+                                                                  .greenPrimary,
+                                                              fontSize: 9.8,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w900,
+                                                              letterSpacing: 0.7,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        Container(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .symmetric(
+                                                            horizontal: 9,
+                                                            vertical: 3,
+                                                          ),
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            gradient:
+                                                                const LinearGradient(
+                                                              colors: [
+                                                                Color(
+                                                                    0xFFFFF8E1),
+                                                                Color(
+                                                                    0xFFFFECB3),
+                                                              ],
+                                                            ),
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        16),
+                                                            border: Border.all(
+                                                              color: GameColors
+                                                                  .yellowPrimary,
+                                                              width: 1.5,
+                                                            ),
+                                                          ),
+                                                          child: FittedBox(
+                                                            fit: BoxFit.scaleDown,
+                                                            child: Row(
+                                                              mainAxisSize:
+                                                                  MainAxisSize
+                                                                      .min,
+                                                              children: [
+                                                                const Icon(
+                                                                  Icons
+                                                                      .star_rounded,
+                                                                  color: GameColors
+                                                                      .orangePrimary,
+                                                                  size: 15,
+                                                                ),
+                                                                const SizedBox(
+                                                                    width: 3),
+                                                                Text(
+                                                                  'ปลดล็อกด่าน ${progress.highestUnlockedLevel}/${GameConstants.totalLevels} • ดาว ${progress.totalStars}/${progress.maxPossibleStars}',
+                                                                  style:
+                                                                      const TextStyle(
+                                                                    color: GameColors
+                                                                        .textDark,
+                                                                    fontSize:
+                                                                        10.5,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w900,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ],
+                                  ),
                                 ),
+                                SizedBox(height: compact ? 6 : 9),
+                                // Featured Large MINT Companion Card (Tap to chat!)
+                                Expanded(
+                                  flex: compact ? 8 : 9,
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(18),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(18),
+                                      onTap: _cycleMintGreeting,
+                                      child: Container(
+                                        width: double.infinity,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: compact ? 8 : 11,
+                                          vertical: compact ? 6 : 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          gradient: const LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Color(0xFF4A3127),
+                                              Color(0xFF2D1C15),
+                                            ],
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          border: Border.all(
+                                            color: greeting.expression ==
+                                                    CharacterExpression.pout
+                                                ? GameColors.orangeLight
+                                                : GameColors.cleanTeal,
+                                            width: 2.2,
+                                          ),
+                                          boxShadow: const [
+                                            BoxShadow(
+                                              color: Colors.black38,
+                                              offset: Offset(0, 4),
+                                              blurRadius: 8,
+                                            ),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: MintPortrait(
+                                                expression: greeting.expression,
+                                                size: compact ? 74 : 92,
+                                                showFrame: true,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 9),
+                                            Expanded(
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 9,
+                                                  vertical: 6,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: GameColors.creamCard,
+                                                  borderRadius:
+                                                      BorderRadius.circular(13),
+                                                  border: Border.all(
+                                                    color: GameColors.woodWarm,
+                                                  ),
+                                                ),
+                                                child: SingleChildScrollView(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Row(
+                                                        children: [
+                                                          Flexible(
+                                                            child: Container(
+                                                              padding:
+                                                                  const EdgeInsets
+                                                                      .symmetric(
+                                                                horizontal: 6,
+                                                                vertical: 1,
+                                                              ),
+                                                              decoration:
+                                                                  BoxDecoration(
+                                                                color: GameColors
+                                                                    .cleanTeal,
+                                                                borderRadius:
+                                                                    BorderRadius
+                                                                        .circular(
+                                                                            8),
+                                                              ),
+                                                              child: const Text(
+                                                                CharacterData
+                                                                    .characterNameTh,
+                                                                maxLines: 1,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                                style:
+                                                                    TextStyle(
+                                                                  color: Colors
+                                                                      .white,
+                                                                  fontSize: 9.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w900,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              width: 4),
+                                                          const Flexible(
+                                                            child: Align(
+                                                              alignment: Alignment
+                                                                  .centerRight,
+                                                              child: Text(
+                                                                'แตะคุย',
+                                                                maxLines: 1,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                                style:
+                                                                    TextStyle(
+                                                                  color: GameColors
+                                                                      .textMuted,
+                                                                  fontSize: 9.2,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      const SizedBox(height: 3),
+                                                      Text(
+                                                        'มิ้น: ${greeting.textTh}',
+                                                        maxLines:
+                                                            compact ? 3 : 4,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: const TextStyle(
+                                                          color: GameColors
+                                                              .textDark,
+                                                          fontSize: 11.2,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          height: 1.28,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(width: compact ? 10 : 14),
+                          // RIGHT ACTION PANEL: Framed kitchen board with 3D Hero Start & menu buttons
+                          Expanded(
+                            flex: 5,
+                            child: Container(
+                              padding: EdgeInsets.all(compact ? 10 : 14),
+                              decoration: BoxDecoration(
+                                color: GameColors.creamCard
+                                    .withValues(alpha: 0.90),
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                  color: GameColors.woodBrown,
+                                  width: 2.8,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Colors.black38,
+                                    offset: Offset(0, 5),
+                                    blurRadius: 10,
+                                  ),
+                                ],
+                              ),
+                              child: Center(
                                 child: SingleChildScrollView(
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: const [
-                                            CartoonFoodIcon(
-                                                visualKey: 'banana', size: 46),
-                                            SizedBox(width: 8),
-                                            CartoonFoodIcon(
-                                                visualKey: 'pickle_jar',
-                                                size: 54),
-                                            SizedBox(width: 8),
-                                            CartoonFoodIcon(
-                                                visualKey: 'mango', size: 46),
-                                          ],
+                                      GameButton(
+                                        label:
+                                            'เริ่มเกม (ด่านที่ ${progress.highestUnlockedLevel})',
+                                        icon: Icons.play_arrow_rounded,
+                                        backgroundColor:
+                                            GameColors.greenPrimary,
+                                        isPrimaryHero: true,
+                                        expand: true,
+                                        onPressed: () => _startCurrentLevel(
+                                          progress.highestUnlockedLevel,
                                         ),
                                       ),
-                                      const SizedBox(height: 8),
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          GameConstants.appTitleEn,
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            color: GameColors.orangePrimary,
-                                            fontSize: compact ? 24 : 28,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: 1.5,
-                                          ),
-                                        ),
-                                      ),
-                                      const Text(
-                                        GameConstants.appTitleTh,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: GameColors.woodBrown,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: GameColors.greenSoft,
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                          border: Border.all(
-                                              color: GameColors.greenLight),
-                                        ),
-                                        child: const Text(
-                                          GameConstants.appTagline,
-                                          style: TextStyle(
-                                            color: GameColors.greenPrimary,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 1.1,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      // Reactive Progress badge
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 7,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: GameColors.yellowSoft,
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          border: Border.all(
-                                            color: GameColors.yellowPrimary,
-                                            width: 1.5,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const Icon(
-                                              Icons.star_rounded,
-                                              color: GameColors.yellowPrimary,
-                                              size: 20,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Flexible(
-                                              child: Text(
-                                                'ปลดล็อกด่าน ${progress.highestUnlockedLevel}/${GameConstants.totalLevels} • ดาว ${progress.totalStars}/${progress.maxPossibleStars}',
-                                                style: const TextStyle(
-                                                  color: GameColors.textDark,
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Material(
-                                        color: GameColors.tealSoft,
-                                        borderRadius: BorderRadius.circular(14),
-                                        child: InkWell(
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          onTap: () {
-                                            AudioService.instance
-                                                .playDialogueClick();
-                                            setState(() => _greetingIndex++);
-                                          },
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 9,
-                                              vertical: 6,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                              border: Border.all(
-                                                color: GameColors.cleanTeal
-                                                    .withValues(alpha: 0.65),
-                                                width: 1.5,
-                                              ),
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                MintPortrait(
-                                                  expression:
-                                                      greeting.expression,
-                                                  size: compact ? 40 : 48,
-                                                  showFrame: false,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Expanded(
-                                                  child: Text(
-                                                    'มิ้น: ${greeting.textTh}',
-                                                    maxLines: 2,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      color:
-                                                          GameColors.textDark,
-                                                      fontSize: 11.2,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      height: 1.28,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: compact ? 10 : 16),
-                          // Right Action Buttons Panel (6 real buttons)
-                          Expanded(
-                            flex: 5,
-                            child: Center(
-                              child: SingleChildScrollView(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    GameButton(
-                                      label:
-                                          'เริ่มเกม (ด่านที่ ${progress.highestUnlockedLevel})',
-                                      icon: Icons.play_arrow_rounded,
-                                      backgroundColor: GameColors.greenPrimary,
-                                      expand: true,
-                                      onPressed: () => _startCurrentLevel(
-                                        progress.highestUnlockedLevel,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: GameButton(
-                                            label: 'เลือกด่าน (10)',
-                                            icon: Icons.map_rounded,
-                                            backgroundColor:
-                                                GameColors.orangePrimary,
-                                            compact: compact,
-                                            expand: true,
-                                            onPressed: _openLevelSelection,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: GameButton(
-                                            label: 'สารานุกรม',
-                                            icon: Icons.menu_book_rounded,
-                                            backgroundColor:
-                                                GameColors.cleanTeal,
-                                            compact: compact,
-                                            expand: true,
-                                            onPressed: _openEncyclopedia,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: GameButton(
-                                            label: 'คู่มือการเล่น',
-                                            icon: Icons.help_outline_rounded,
-                                            backgroundColor:
-                                                GameColors.yellowPrimary,
-                                            foregroundColor:
-                                                GameColors.textDark,
-                                            compact: compact,
-                                            expand: true,
-                                            onPressed: () {
-                                              setState(
-                                                  () => _showTutorial = true);
-                                            },
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: GameButton(
-                                            label: 'ตั้งค่า',
-                                            icon: Icons.settings_rounded,
-                                            backgroundColor:
-                                                GameColors.woodLight,
-                                            compact: compact,
-                                            expand: true,
-                                            onPressed: _openSettings,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: GameButton(
-                                            label: 'เครดิตและแหล่งอ้างอิง',
-                                            icon: Icons.info_outline_rounded,
-                                            backgroundColor:
-                                                GameColors.woodBrown,
-                                            compact: true,
-                                            expand: true,
-                                            onPressed: _showCreditsDialog,
-                                          ),
-                                        ),
-                                        if (progress.hasCompletedCampaign) ...[
-                                          const SizedBox(width: 10),
+                                      SizedBox(height: compact ? 8 : 10),
+                                      Row(
+                                        children: [
                                           Expanded(
                                             child: GameButton(
-                                              label: 'ชมฉากจบอีกครั้ง',
-                                              icon: Icons.auto_awesome_rounded,
+                                              label: 'เลือกด่าน (10)',
+                                              icon: Icons.map_rounded,
+                                              backgroundColor:
+                                                  GameColors.orangePrimary,
+                                              compact: compact,
+                                              expand: true,
+                                              onPressed: _openLevelSelection,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: GameButton(
+                                              label: 'สารานุกรม',
+                                              icon: Icons.menu_book_rounded,
+                                              backgroundColor:
+                                                  GameColors.cleanTeal,
+                                              compact: compact,
+                                              expand: true,
+                                              onPressed: _openEncyclopedia,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      SizedBox(height: compact ? 8 : 10),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: GameButton(
+                                              label: 'คู่มือการเล่น',
+                                              icon: Icons.help_outline_rounded,
                                               backgroundColor:
                                                   GameColors.yellowPrimary,
                                               foregroundColor:
                                                   GameColors.textDark,
-                                              compact: true,
+                                              compact: compact,
                                               expand: true,
                                               onPressed: () {
-                                                Navigator.of(context).push(
-                                                  MaterialPageRoute<void>(
-                                                    builder: (_) =>
-                                                        EndingCutsceneScreen(
-                                                      totalStars:
-                                                          progress.totalStars,
-                                                    ),
-                                                  ),
-                                                );
+                                                setState(
+                                                    () => _showTutorial = true);
                                               },
                                             ),
                                           ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: GameButton(
+                                              label: 'ตั้งค่า',
+                                              icon: Icons.settings_rounded,
+                                              backgroundColor:
+                                                  GameColors.woodLight,
+                                              compact: compact,
+                                              expand: true,
+                                              onPressed: _openSettings,
+                                            ),
+                                          ),
                                         ],
-                                      ],
-                                    ),
-                                  ],
+                                      ),
+                                      SizedBox(height: compact ? 8 : 10),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: GameButton(
+                                              label: 'เครดิตและแหล่งอ้างอิง',
+                                              icon: Icons.info_outline_rounded,
+                                              backgroundColor:
+                                                  GameColors.woodBrown,
+                                              compact: true,
+                                              expand: true,
+                                              onPressed: _showCreditsDialog,
+                                            ),
+                                          ),
+                                          if (progress.hasCompletedCampaign) ...[
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: GameButton(
+                                                label: 'ชมฉากจบอีกครั้ง',
+                                                icon:
+                                                    Icons.auto_awesome_rounded,
+                                                backgroundColor:
+                                                    GameColors.yellowPrimary,
+                                                foregroundColor:
+                                                    GameColors.textDark,
+                                                compact: true,
+                                                expand: true,
+                                                onPressed: () {
+                                                  Navigator.of(context).push(
+                                                    MaterialPageRoute<void>(
+                                                      builder: (_) =>
+                                                          EndingCutsceneScreen(
+                                                        totalStars:
+                                                            progress.totalStars,
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -521,6 +837,23 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _BrassRivet extends StatelessWidget {
+  const _BrassRivet();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 9,
+      height: 9,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFFD7A86E),
+        border: Border.all(color: GameColors.woodBrown, width: 1.4),
       ),
     );
   }

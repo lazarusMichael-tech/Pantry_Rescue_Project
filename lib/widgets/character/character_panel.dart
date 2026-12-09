@@ -7,8 +7,8 @@ import '../../utils/game_constants.dart';
 import 'character_dialogue_box.dart';
 import 'character_portrait.dart';
 
-/// Full Side Character Panel (~28-32% width) showing MINT's clear expression
-/// portrait at the top and dialogue box beneath without blocking gameplay.
+/// Full Side Character Panel (~27% width) showing MINT's clear expression
+/// portrait on a high-contrast warm cocoa frame and dialogue box beneath.
 class CharacterSidePanel extends StatelessWidget {
   const CharacterSidePanel({
     super.key,
@@ -25,16 +25,17 @@ class CharacterSidePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final line = controller.currentLine ??
         const CharacterDialogueLine(
-          textTh: 'มีอะไรให้ช่วยไหม? ถ้าสงสัยขั้นตอนไหนแตะดูคำแนะนำได้นะ',
+          textTh:
+              'มีอะไรให้ช่วยไหม? ถ้าสงสัยขั้นตอนไหนแตะดูคำแนะนำได้นะ... ไม่ได้ว่างมากหรอก แต่จะบอกให้ก็ได้!',
           expression: CharacterExpression.normal,
           mode: DialogueMode.auto,
         );
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(4, 4, 6, 6),
-      padding: EdgeInsets.all(compact ? 7 : 9),
+      margin: EdgeInsets.fromLTRB(4, compact ? 2 : 4, 6, compact ? 4 : 6),
+      padding: EdgeInsets.all(compact ? 6 : 9),
       decoration: BoxDecoration(
-        color: GameColors.creamCard.withValues(alpha: 0.96),
+        color: GameColors.creamCard.withValues(alpha: 0.97),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: line.isSafetyCritical
@@ -78,13 +79,13 @@ class CharacterSidePanel extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             MintPortrait(
               expression: controller.expression,
-              size: compact ? 64 : 88,
+              size: compact ? 58 : 94,
               isDangerTint: line.isSafetyCritical,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 3),
             CharacterDialogueBox(
               line: line,
               hasNextLine: controller.hasNextLine,
@@ -100,8 +101,9 @@ class CharacterSidePanel extends StatelessWidget {
   }
 }
 
-/// Non-intrusive inline MINT companion strip shown in tight spaces or active
-/// Flame canvas phases so MINT reacts live without stealing playfield area.
+/// Non-intrusive inline MINT companion strip shown in active Flame canvas phases
+/// with a larger framed expression portrait so MINT reacts visibly without
+/// obstructing drag zones.
 class CharacterCompactBanner extends StatelessWidget {
   const CharacterCompactBanner({
     super.key,
@@ -129,7 +131,7 @@ class CharacterCompactBanner extends StatelessWidget {
           ? const Color(0xFFFFEBEE).withValues(alpha: 0.96)
           : GameColors.creamCard.withValues(alpha: 0.96),
       borderRadius: BorderRadius.circular(14),
-      elevation: 2,
+      elevation: 3,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTapExpand,
@@ -137,17 +139,18 @@ class CharacterCompactBanner extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: accent, width: 1.6),
+            border: Border.all(color: accent, width: 1.8),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               MintPortrait(
                 expression: expression,
-                size: 32,
+                size: 42,
                 showFrame: false,
+                isDangerTint: danger,
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   'มิ้น: ${line.textTh}',

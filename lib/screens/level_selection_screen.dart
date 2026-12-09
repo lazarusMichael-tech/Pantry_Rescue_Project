@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/character_data.dart';
@@ -13,8 +15,8 @@ import '../widgets/game_button.dart';
 import 'ending_cutscene_screen.dart';
 import 'gameplay_screen.dart';
 
-/// Landscape Level Selection Screen showing all 10 curriculum levels,
-/// lock states, and earned 1-3 stars. Reactively listens to [SaveService].
+/// Landscape Mission Map Screen displaying all 10 rescue missions connected along
+/// a warm parchment supply route, with earned stars & interactive MINT tips.
 class LevelSelectionScreen extends StatefulWidget {
   const LevelSelectionScreen({super.key});
 
@@ -29,6 +31,7 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
   void initState() {
     super.initState();
     SaveService.instance.loadProgress();
+    AudioService.instance.playBgm(BgmTrack.gameplay);
   }
 
   Future<void> _openLevel(LevelModel level, bool unlocked) async {
@@ -55,6 +58,9 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
         builder: (_) => GameplayScreen(level: level),
       ),
     );
+    if (mounted) {
+      AudioService.instance.playBgm(BgmTrack.gameplay);
+    }
   }
 
   String _iconKeyForLevel(int levelNumber) {
@@ -85,7 +91,7 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: GameColors.creamBackground,
+      backgroundColor: const Color(0xFFF6EBD5),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: SaveService.instance,
@@ -93,12 +99,20 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
             final progress = SaveService.instance.progress;
             return Column(
               children: [
-                // Compact Top Header
+                // Carved wooden top header
                 Container(
                   height: 52,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: const BoxDecoration(
-                    color: GameColors.woodBrown,
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF6D4C41), Color(0xFF4E342E)],
+                    ),
+                    border: Border(
+                      bottom: BorderSide(
+                        color: Color(0xFFD7A86E),
+                        width: 2.0,
+                      ),
+                    ),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black26,
@@ -120,6 +134,12 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
                         ),
                         tooltip: 'กลับเมนูหลัก',
                       ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.explore_rounded,
+                        color: GameColors.yellowLight,
+                        size: 20,
+                      ),
                       const SizedBox(width: 6),
                       const Expanded(
                         child: Text(
@@ -128,8 +148,8 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ),
@@ -159,6 +179,10 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
                         decoration: BoxDecoration(
                           color: GameColors.yellowPrimary,
                           borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: GameColors.woodBrown,
+                            width: 1.5,
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -183,143 +207,170 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
                     ],
                   ),
                 ),
-                // Responsive Landscape Level Grid (5x2 on standard/wide, 4/2 on narrow)
+                // Parchment Rescue Route Map + Responsive Level Grid
                 Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final w = constraints.maxWidth;
-                      final tip = CharacterData.levelSelectionTipFor(
-                        progress.highestUnlockedLevel,
-                        tappedLockedLevel: _tappedLockedLevel,
-                      );
-                      final showSidePanel = w >= 740;
-                      final gridWidth =
-                          showSidePanel ? w * 0.72 : w;
-                      final crossAxisCount =
-                          gridWidth >= 680 ? 5 : (gridWidth >= 460 ? 4 : 2);
-
-                      final gridWidget = GridView.builder(
-                        padding: EdgeInsets.all(showSidePanel ? 12 : 10),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: crossAxisCount,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: showSidePanel ? 1.0 : 1.08,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const IgnorePointer(
+                        child: CustomPaint(
+                          painter: _MissionMapBackdropPainter(),
                         ),
-                        itemCount: LevelData.levels.length,
-                        itemBuilder: (context, index) {
-                          final level = LevelData.levels[index];
-                          final unlocked =
-                              progress.isLevelUnlocked(level.levelNumber);
-                          final stars =
-                              progress.starsForLevel(level.levelNumber);
-                          return _LevelTile(
-                            level: level,
-                            unlocked: unlocked,
-                            stars: stars,
-                            visualKey: _iconKeyForLevel(level.levelNumber),
-                            onTap: () => _openLevel(level, unlocked),
+                      ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final w = constraints.maxWidth;
+                          final tip = CharacterData.levelSelectionTipFor(
+                            progress.highestUnlockedLevel,
+                            tappedLockedLevel: _tappedLockedLevel,
                           );
-                        },
-                      );
+                          final showSidePanel = w >= 740;
+                          final gridWidth = showSidePanel ? w * 0.72 : w;
+                          final crossAxisCount = gridWidth >= 680
+                              ? 5
+                              : (gridWidth >= 460 ? 4 : 2);
 
-                      if (showSidePanel) {
-                        return Row(
-                          children: [
-                            Expanded(flex: 73, child: gridWidget),
-                            Container(
-                              width: (w * 0.27).clamp(198.0, 236.0),
-                              margin: const EdgeInsets.fromLTRB(0, 12, 12, 12),
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: GameColors.creamCard,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: tip.expression ==
-                                          CharacterExpression.pout
-                                      ? GameColors.orangePrimary
-                                      : GameColors.cleanTeal,
-                                  width: 2,
-                                ),
-                              ),
-                              child: SingleChildScrollView(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text(
-                                      CharacterData.characterNameTh,
-                                      style: TextStyle(
-                                        color: GameColors.cleanTeal,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                          final gridWidget = GridView.builder(
+                            padding: EdgeInsets.all(showSidePanel ? 12 : 10),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: crossAxisCount,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                              childAspectRatio: showSidePanel ? 1.0 : 1.08,
+                            ),
+                            itemCount: LevelData.levels.length,
+                            itemBuilder: (context, index) {
+                              final level = LevelData.levels[index];
+                              final unlocked =
+                                  progress.isLevelUnlocked(level.levelNumber);
+                              final stars =
+                                  progress.starsForLevel(level.levelNumber);
+                              return _LevelTile(
+                                level: level,
+                                unlocked: unlocked,
+                                stars: stars,
+                                visualKey: _iconKeyForLevel(level.levelNumber),
+                                onTap: () => _openLevel(level, unlocked),
+                              );
+                            },
+                          );
+
+                          if (showSidePanel) {
+                            return Row(
+                              children: [
+                                Expanded(flex: 73, child: gridWidget),
+                                Container(
+                                  width: (w * 0.27).clamp(200.0, 238.0),
+                                  margin:
+                                      const EdgeInsets.fromLTRB(0, 12, 12, 12),
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: GameColors.creamCard
+                                        .withValues(alpha: 0.96),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: tip.expression ==
+                                              CharacterExpression.pout
+                                          ? GameColors.orangePrimary
+                                          : GameColors.cleanTeal,
+                                      width: 2.2,
                                     ),
-                                    const SizedBox(height: 6),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Colors.black26,
+                                        offset: Offset(0, 3),
+                                        blurRadius: 6,
+                                      ),
+                                    ],
+                                  ),
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Text(
+                                          CharacterData.characterNameTh,
+                                          style: TextStyle(
+                                            color: GameColors.cleanTeal,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        MintPortrait(
+                                          expression: tip.expression,
+                                          size: 112,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          tip.textTh,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            color: GameColors.textDark,
+                                            fontSize: 11.8,
+                                            fontWeight: FontWeight.w600,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
+
+                          // Compact Landscape (< 740px, e.g., 640x360)
+                          return Column(
+                            children: [
+                              Container(
+                                margin: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: GameColors.creamCard
+                                      .withValues(alpha: 0.95),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: tip.expression ==
+                                            CharacterExpression.pout
+                                        ? GameColors.orangePrimary
+                                        : GameColors.cleanTeal,
+                                    width: 1.6,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
                                     MintPortrait(
                                       expression: tip.expression,
-                                      size: 98,
+                                      size: 40,
+                                      showFrame: false,
                                     ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      tip.textTh,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        color: GameColors.textDark,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        height: 1.35,
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'มิ้น: ${tip.textTh}',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: GameColors.textDark,
+                                          fontSize: 11.2,
+                                          fontWeight: FontWeight.w600,
+                                          height: 1.25,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                          ],
-                        );
-                      }
-
-                      // Compact Landscape (< 740px, e.g., 640x360): slim MINT header strip + full grid
-                      return Column(
-                        children: [
-                          Container(
-                            margin: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: GameColors.tealSoft,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: GameColors.cleanTeal),
-                            ),
-                            child: Row(
-                              children: [
-                                MintPortrait(
-                                  expression: tip.expression,
-                                  size: 36,
-                                  showFrame: false,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'มิ้น: ${tip.textTh}',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: GameColors.textDark,
-                                      fontSize: 11.2,
-                                      fontWeight: FontWeight.w600,
-                                      height: 1.25,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Expanded(child: gridWidget),
-                        ],
-                      );
-                    },
+                              Expanded(child: gridWidget),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -329,6 +380,90 @@ class _LevelSelectionScreenState extends State<LevelSelectionScreen> {
       ),
     );
   }
+}
+
+class _MissionMapBackdropPainter extends CustomPainter {
+  const _MissionMapBackdropPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bg = Offset.zero & size;
+    canvas.drawRect(
+      bg,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFAF0DA), Color(0xFFF1E2C2)],
+        ).createShader(bg),
+    );
+
+    // Subtle map grid lines
+    final gridPaint = Paint()
+      ..color = const Color(0xFF8D6E63).withValues(alpha: 0.12)
+      ..strokeWidth = 1.0;
+    for (double x = 0; x < size.width; x += 48) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+    for (double y = 0; y < size.height; y += 48) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    // Dashed supply trail weaving across rows
+    final path = Path()
+      ..moveTo(size.width * 0.08, size.height * 0.25)
+      ..cubicTo(
+        size.width * 0.35,
+        size.height * 0.12,
+        size.width * 0.55,
+        size.height * 0.38,
+        size.width * 0.85,
+        size.height * 0.26,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.94,
+        size.height * 0.50,
+        size.width * 0.72,
+        size.height * 0.72,
+      )
+      ..cubicTo(
+        size.width * 0.45,
+        size.height * 0.86,
+        size.width * 0.25,
+        size.height * 0.62,
+        size.width * 0.09,
+        size.height * 0.76,
+      );
+
+    final routePaint = Paint()
+      ..color = const Color(0xFFA1887F).withValues(alpha: 0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.0
+      ..strokeCap = StrokeCap.round;
+
+    for (final metric in path.computeMetrics()) {
+      double d = 0;
+      while (d < metric.length) {
+        final seg = metric.extractPath(d, math.min(d + 12, metric.length));
+        canvas.drawPath(seg, routePaint);
+        d += 22;
+      }
+    }
+
+    // Subtle compass rose emblem in bottom-right
+    final cc = Offset(size.width - 42, size.height - 42);
+    canvas.drawCircle(
+      cc,
+      26,
+      Paint()
+        ..color = const Color(0xFF8D6E63).withValues(alpha: 0.12)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _LevelTile extends StatelessWidget {
@@ -349,7 +484,13 @@ class _LevelTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderColor =
-        unlocked ? GameColors.greenPrimary : GameColors.lockGrey;
+        unlocked ? GameColors.woodBrown : GameColors.lockGrey;
+    final darker = Color.lerp(
+          unlocked ? GameColors.greenPrimary : GameColors.lockGrey,
+          Colors.black,
+          0.2,
+        ) ??
+        borderColor;
 
     return Material(
       color: Colors.transparent,
@@ -359,14 +500,23 @@ class _LevelTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: unlocked ? GameColors.creamCard : const Color(0xFFEEEEEE),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: unlocked
+                  ? const [Color(0xFFFFFDF8), Color(0xFFFFF5DF)]
+                  : const [Color(0xFFEEEEEE), Color(0xFFE0E0E0)],
+            ),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor, width: 2.2),
+            border: Border.all(
+              color: unlocked ? GameColors.greenPrimary : GameColors.lockGrey,
+              width: 2.2,
+            ),
             boxShadow: unlocked
                 ? [
                     BoxShadow(
-                      color: borderColor.withValues(alpha: 0.16),
-                      offset: const Offset(0, 3),
+                      color: darker.withValues(alpha: 0.28),
+                      offset: const Offset(0, 3.5),
                       blurRadius: 0,
                     ),
                   ]
@@ -416,7 +566,7 @@ class _LevelTile extends StatelessWidget {
                 child: Center(
                   child: Opacity(
                     opacity: unlocked ? 1.0 : 0.45,
-                    child: CartoonFoodIcon(visualKey: visualKey, size: 42),
+                    child: CartoonFoodIcon(visualKey: visualKey, size: 44),
                   ),
                 ),
               ),

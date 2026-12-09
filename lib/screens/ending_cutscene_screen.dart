@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/character_data.dart';
 import '../data/ending_narrative_data.dart';
+import '../game/components/character/character_expression.dart';
 import '../models/ending.dart';
 import '../models/level.dart';
 import '../services/audio_service.dart';
@@ -14,8 +15,8 @@ import '../widgets/game_button.dart';
 import 'level_selection_screen.dart';
 import 'result_screen.dart';
 
-/// Star-based Multiple Endings cutscene shown when completing Level 10
-/// (and replayable anytime afterwards from Main Menu or Level Selection).
+/// Star-based Multiple Endings cutscene shown when completing Level 10,
+/// culminating in an emotional multi-beat epilogue with partner MINT.
 class EndingCutsceneScreen extends StatefulWidget {
   const EndingCutsceneScreen({
     super.key,
@@ -32,8 +33,10 @@ class EndingCutsceneScreen extends StatefulWidget {
 
 class _EndingCutsceneScreenState extends State<EndingCutsceneScreen> {
   late EndingNarrative _ending;
+  late List<CharacterDialogueLine> _mintBeats;
   int _slideIndex = 0;
   int _visibleChars = 0;
+  int _epilogueBeatIndex = 0;
   Timer? _typewriterTimer;
 
   @override
@@ -48,12 +51,14 @@ class _EndingCutsceneScreenState extends State<EndingCutsceneScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.totalStars != widget.totalStars) {
       _slideIndex = 0;
+      _epilogueBeatIndex = 0;
       _loadEnding();
     }
   }
 
   void _loadEnding() {
     _ending = EndingNarrativeData.endingForStars(widget.totalStars);
+    _mintBeats = CharacterData.endingEpilogueBeats(_ending.tier);
     _startTypewriterForSlide();
   }
 
@@ -102,10 +107,18 @@ class _EndingCutsceneScreenState extends State<EndingCutsceneScreen> {
     });
   }
 
+  void _advanceMintEpilogueBeat() {
+    AudioService.instance.playDialogueClick();
+    setState(() {
+      _epilogueBeatIndex = (_epilogueBeatIndex + 1) % _mintBeats.length;
+    });
+  }
+
   @override
   void dispose() {
     _typewriterTimer?.cancel();
     _typewriterTimer = null;
+    AudioService.instance.stopFoley();
     super.dispose();
   }
 
@@ -120,6 +133,155 @@ class _EndingCutsceneScreenState extends State<EndingCutsceneScreen> {
     }
   }
 
+  Widget _buildMintEpilogueCard({
+    required Color accent,
+    required bool isGolden,
+    required CharacterDialogueLine activeMintBeat,
+    required bool compact,
+  }) {
+    final portrait = MintPortrait(
+      expression: activeMintBeat.expression,
+      size: compact ? 58 : 88,
+      goldenGlow: isGolden && _epilogueBeatIndex > 0,
+    );
+    final beatButton = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: accent),
+      ),
+      child: Text(
+        _epilogueBeatIndex == 0 ? 'ฟังคำพูดจากใจมิ้นต่อ ›' : '‹ ฟังอีกรอบ',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 9.8,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+    final headerText = Text(
+      'บทส่งท้ายจากหัวใจของมิ้น (${_epilogueBeatIndex + 1}/${_mintBeats.length})',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: isGolden ? GameColors.yellowLight : const Color(0xFF80CBC4),
+        fontSize: compact ? 10.2 : 11,
+        fontWeight: FontWeight.w900,
+      ),
+    );
+
+    return GestureDetector(
+      onTap: _advanceMintEpilogueBeat,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(compact ? 8 : 11),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              accent.withValues(alpha: 0.24),
+              const Color(0xFF281D16).withValues(alpha: 0.92),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent, width: 1.6),
+        ),
+        child: compact
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      portrait,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            headerText,
+                            const SizedBox(height: 4),
+                            beatButton,
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'มิ้น: ${activeMintBeat.textTh}',
+                            style: const TextStyle(
+                              color: Color(0xFFFFE082),
+                              fontSize: 11.4,
+                              fontWeight: FontWeight.bold,
+                              height: 1.32,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _ending.encouragementTh,
+                            style: const TextStyle(
+                              color: Color(0xFFFFF3E0),
+                              fontSize: 10.6,
+                              height: 1.28,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  portrait,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: headerText),
+                            const SizedBox(width: 6),
+                            beatButton,
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'มิ้น: ${activeMintBeat.textTh}',
+                          style: const TextStyle(
+                            color: Color(0xFFFFE082),
+                            fontSize: 12.2,
+                            fontWeight: FontWeight.bold,
+                            height: 1.36,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          _ending.encouragementTh,
+                          style: const TextStyle(
+                            color: Color(0xFFFFF3E0),
+                            fontSize: 11.4,
+                            height: 1.32,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final accent = _accentColorForTier(_ending.tier);
@@ -128,6 +290,8 @@ class _EndingCutsceneScreenState extends State<EndingCutsceneScreen> {
       0,
       _visibleChars.clamp(0, _currentSlideText.length),
     );
+    final activeMintBeat = _mintBeats[_epilogueBeatIndex % _mintBeats.length];
+    final isGolden = _ending.tier == EndingTier.trueGolden;
 
     return Scaffold(
       backgroundColor: const Color(0xFF1E1A16),
@@ -149,8 +313,8 @@ class _EndingCutsceneScreenState extends State<EndingCutsceneScreen> {
                   final compact = constraints.maxWidth < 700;
                   return Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: compact ? 14 : 24,
-                      vertical: compact ? 10 : 16,
+                      horizontal: compact ? 12 : 22,
+                      vertical: compact ? 8 : 14,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,7 +338,7 @@ class _EndingCutsceneScreenState extends State<EndingCutsceneScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: _ending.tier == EndingTier.trueGolden
+                                    color: isGolden
                                         ? GameColors.yellowLight
                                         : Colors.white,
                                     fontSize: 11.5,
@@ -215,14 +379,14 @@ class _EndingCutsceneScreenState extends State<EndingCutsceneScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         Text(
                           _ending.titleTh,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: compact ? 18 : 22,
+                            fontSize: compact ? 17 : 21,
                             fontWeight: FontWeight.w900,
                             shadows: const [
                               Shadow(
@@ -237,110 +401,95 @@ class _EndingCutsceneScreenState extends State<EndingCutsceneScreen> {
                           '${_ending.subtitleEn} • ${_ending.starRangeLabelTh}',
                           style: const TextStyle(
                             color: Color(0xFFFFE082),
-                            fontSize: 11.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        // Narrative Slide Card + MINT Companion epilogue note
+                        const SizedBox(height: 6),
+                        // Narrative Slide Card + Deep MINT Epilogue beat card
                         Expanded(
                           child: Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.all(14),
+                            padding: EdgeInsets.all(compact ? 10 : 14),
                             decoration: BoxDecoration(
                               color: const Color(0xFF1A1612)
-                                  .withValues(alpha: 0.80),
+                                  .withValues(alpha: 0.84),
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(color: accent, width: 2),
                             ),
-                            child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 240),
-                                    child: Text(
-                                      shownText.isEmpty ? ' ' : shownText,
-                                      key: ValueKey<int>(_slideIndex),
-                                      style: const TextStyle(
-                                        color: Color(0xFFFFF8E7),
-                                        fontSize: 14,
-                                        height: 1.5,
+                            child: isLastSlide && compact
+                                ? Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(
+                                        flex: 5,
+                                        child: SingleChildScrollView(
+                                          child: AnimatedSwitcher(
+                                            duration: const Duration(
+                                                milliseconds: 240),
+                                            child: Text(
+                                              shownText.isEmpty
+                                                  ? ' '
+                                                  : shownText,
+                                              key: ValueKey<int>(_slideIndex),
+                                              style: const TextStyle(
+                                                color: Color(0xFFFFF8E7),
+                                                fontSize: 12.2,
+                                                height: 1.42,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        flex: 6,
+                                        child: _buildMintEpilogueCard(
+                                          accent: accent,
+                                          isGolden: isGolden,
+                                          activeMintBeat: activeMintBeat,
+                                          compact: true,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : SingleChildScrollView(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        AnimatedSwitcher(
+                                          duration:
+                                              const Duration(milliseconds: 240),
+                                          child: Text(
+                                            shownText.isEmpty ? ' ' : shownText,
+                                            key: ValueKey<int>(_slideIndex),
+                                            style: const TextStyle(
+                                              color: Color(0xFFFFF8E7),
+                                              fontSize: 13.5,
+                                              height: 1.48,
+                                            ),
+                                          ),
+                                        ),
+                                        if (isLastSlide) ...[
+                                          const SizedBox(height: 10),
+                                          _buildMintEpilogueCard(
+                                            accent: accent,
+                                            isGolden: isGolden,
+                                            activeMintBeat: activeMintBeat,
+                                            compact: false,
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
-                                  if (isLastSlide) ...[
-                                    const SizedBox(height: 12),
-                                    Builder(
-                                      builder: (context) {
-                                        final mintEnding =
-                                            CharacterData.endingRemark(
-                                          _ending.tier,
-                                        );
-                                        return Container(
-                                          width: double.infinity,
-                                          padding: const EdgeInsets.all(10),
-                                          decoration: BoxDecoration(
-                                            color:
-                                                accent.withValues(alpha: 0.22),
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            border: Border.all(color: accent),
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              MintPortrait(
-                                                expression:
-                                                    mintEnding.expression,
-                                                size: 52,
-                                                showFrame: false,
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      'มิ้น: ${mintEnding.textTh}',
-                                                      style: const TextStyle(
-                                                        color:
-                                                            Color(0xFFFFE082),
-                                                        fontSize: 12.5,
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                        height: 1.35,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(height: 4),
-                                                    Text(
-                                                      _ending.encouragementTh,
-                                                      style: const TextStyle(
-                                                        color:
-                                                            Color(0xFFFFF3E0),
-                                                        fontSize: 12,
-                                                        height: 1.35,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         // Slide Indicators + Navigation Actions
                         Row(
                           children: [
-                            // Slide dots
                             Row(
                               children: List.generate(_ending.slidesTh.length,
                                   (index) {
@@ -370,10 +519,9 @@ class _EndingCutsceneScreenState extends State<EndingCutsceneScreen> {
                                 icon: Icons.arrow_forward_rounded,
                                 compact: true,
                                 backgroundColor: accent,
-                                foregroundColor:
-                                    _ending.tier == EndingTier.trueGolden
-                                        ? GameColors.textDark
-                                        : Colors.white,
+                                foregroundColor: isGolden
+                                    ? GameColors.textDark
+                                    : Colors.white,
                                 onPressed: _nextSlide,
                               ),
                             ] else ...[

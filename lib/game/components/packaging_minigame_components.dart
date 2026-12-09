@@ -7,10 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/ingredient.dart';
 import '../../models/level.dart';
 import '../../utils/game_constants.dart';
+import '../systems/food_sprite_cache.dart';
 import '../systems/gameplay_controller.dart';
 import 'ingredient_token_component.dart';
 
 /// Shared multi-layer 2D cartoon renderer for Level 7 packaging containers.
+/// Prefers bundled realistic-illustrated PNG sprites from [FoodSpriteCache]
+/// and falls back cleanly to crisp multi-layer vector drawing in unit tests.
 void drawCartoonContainerGlyph({
   required Canvas canvas,
   required Rect rect,
@@ -19,6 +22,61 @@ void drawCartoonContainerGlyph({
   double sealProgress = 0.0,
   String? containedFoodVisualKey,
 }) {
+  final sprite = FoodSpriteCache.instance.getSprite(visualKey);
+  if (sprite != null) {
+    final squeezeX = (visualKey == 'vacuum_pouch' || visualKey == 'pouch_good')
+        ? sealProgress * 5.0
+        : 0.0;
+    final drawRect = Rect.fromLTRB(
+      rect.left + squeezeX,
+      rect.top,
+      rect.right - squeezeX,
+      rect.bottom,
+    );
+    sprite.render(
+      canvas,
+      position: Vector2(drawRect.left, drawRect.top),
+      size: Vector2(drawRect.width, drawRect.height),
+    );
+    if (containedFoodVisualKey != null) {
+      final foodSprite =
+          FoodSpriteCache.instance.getSprite(containedFoodVisualKey);
+      final foodCenter = rect.center + const Offset(0, 6);
+      final foodSide = math.min(rect.width, rect.height) * 0.42;
+      if (foodSprite != null) {
+        canvas.saveLayer(
+          Rect.fromCenter(center: foodCenter, width: foodSide, height: foodSide),
+          Paint()..color = Colors.white.withValues(alpha: 0.88),
+        );
+        foodSprite.render(
+          canvas,
+          position: Vector2(foodCenter.dx, foodCenter.dy),
+          size: Vector2.all(foodSide),
+          anchor: Anchor.center,
+        );
+        canvas.restore();
+      } else {
+        drawCartoonFoodGlyph(
+          canvas: canvas,
+          center: foodCenter,
+          radius: foodSide * 0.5,
+          visualKey: containedFoodVisualKey,
+          spoilageSign: SpoilageSign.none,
+        );
+      }
+    }
+    if (sealProgress > 0.15) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(drawRect.deflate(3), const Radius.circular(12)),
+        Paint()
+          ..color = GameColors.greenPrimary.withValues(alpha: 0.25 + sealProgress * 0.35)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.0,
+      );
+    }
+    return;
+  }
+
   final outline = Paint()
     ..color = isHighlighted ? GameColors.orangePrimary : GameColors.woodBrown
     ..style = PaintingStyle.stroke
@@ -418,7 +476,7 @@ class PackagingFoodTokenComponent extends PositionComponent with DragCallbacks {
       ),
       Paint()..color = Colors.black.withValues(alpha: _dragging ? 0.24 : 0.14),
     );
-    drawCartoonFoodGlyph(
+    drawFoodOrSprite(
       canvas: canvas,
       center: Offset(size.x / 2, size.y * 0.38),
       radius: 30,

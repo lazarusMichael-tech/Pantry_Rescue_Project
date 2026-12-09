@@ -4,9 +4,12 @@ import FlutterMacOS
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
-    let windowFrame = self.frame
+    let initialSize = NSSize(width: 1152, height: 648)
     self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: true)
+    self.setContentSize(initialSize)
+    self.minSize = NSSize(width: 800, height: 450)
+    self.title = "PANTRY RESCUE"
+    self.center()
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 

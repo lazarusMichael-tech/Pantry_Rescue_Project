@@ -4,8 +4,10 @@ import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/food_asset_catalog.dart';
 import '../../models/ingredient.dart';
 import '../../utils/game_constants.dart';
+import '../systems/food_sprite_cache.dart';
 
 /// Draggable & tappable 2D cartoon food token on the kitchen canvas.
 /// Supports Tap (inspect clue), Drag & Drop, optional [pureShapeStyle] without
@@ -291,7 +293,7 @@ class IngredientTokenComponent extends PositionComponent
       Paint()..color = Colors.black.withValues(alpha: _dragging ? 0.24 : 0.16),
     );
 
-    drawCartoonFoodGlyph(
+    drawFoodOrSprite(
       canvas: canvas,
       center: Offset(cx, cy),
       radius: radius,
@@ -315,11 +317,11 @@ class IngredientTokenComponent extends PositionComponent
         ..color = Colors.black.withValues(alpha: _dragging ? 0.24 : 0.14),
     );
 
-    // Crisp cartoon food item without color-spoiling border hints
-    drawCartoonFoodGlyph(
+    // Crisp illustrated food PNG or upgraded multi-layer vector glyph
+    drawFoodOrSprite(
       canvas: canvas,
       center: Offset(cx, cy),
-      radius: 27,
+      radius: 29,
       visualKey: visualKey,
       spoilageSign: spoilageSign,
     );
@@ -369,10 +371,10 @@ class IngredientTokenComponent extends PositionComponent
         ..strokeWidth = _dragging ? 3.0 : 2.0,
     );
 
-    drawCartoonFoodGlyph(
+    drawFoodOrSprite(
       canvas: canvas,
       center: Offset(size.x / 2, size.y * 0.42),
-      radius: 23,
+      radius: 25,
       visualKey: visualKey,
       spoilageSign: spoilageSign,
     );
@@ -384,7 +386,49 @@ class IngredientTokenComponent extends PositionComponent
   }
 }
 
-/// Shared canvas drawing helper for cartoon food tokens inside Flame.
+/// Renders real bundled transparent food/container PNG sprite from
+/// [FoodSpriteCache] when warmed up, or upgrades cleanly to multi-layer
+/// CustomPainter glyph in headless unit tests.
+void drawFoodOrSprite({
+  required Canvas canvas,
+  required Offset center,
+  required double radius,
+  required String visualKey,
+  required SpoilageSign spoilageSign,
+}) {
+  final sprite = FoodSpriteCache.instance.getSprite(
+    visualKey,
+    spoilageSign: spoilageSign,
+  );
+  if (sprite != null) {
+    final side = radius * 2.35;
+    sprite.render(
+      canvas,
+      position: Vector2(center.dx, center.dy),
+      size: Vector2.all(side),
+      anchor: Anchor.center,
+    );
+    if (FoodAssetCatalog.needsSpoilageOverlay(visualKey, spoilageSign)) {
+      drawSpoilageEffectOverlay(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        spoilageSign: spoilageSign,
+      );
+    }
+    return;
+  }
+
+  drawCartoonFoodGlyph(
+    canvas: canvas,
+    center: center,
+    radius: radius,
+    visualKey: visualKey,
+    spoilageSign: spoilageSign,
+  );
+}
+
+/// Shared canvas drawing helper for multi-layer cartoon food tokens inside Flame.
 void drawCartoonFoodGlyph({
   required Canvas canvas,
   required Offset center,
@@ -637,26 +681,147 @@ void drawCartoonFoodGlyph({
       );
       break;
 
+    case 'soybean':
+      // Carved warm wooden bowl overflowing with plump shaded cream-gold soybeans
+      final bowlRect = Rect.fromCenter(
+        center: center + Offset(0, radius * 0.20),
+        width: radius * 1.65,
+        height: radius * 0.96,
+      );
+      canvas.drawOval(
+        bowlRect.shift(Offset(0, radius * 0.14)),
+        Paint()..color = Colors.black.withValues(alpha: 0.15),
+      );
+      canvas.drawOval(bowlRect, Paint()..color = const Color(0xFFA16B3E));
+      canvas.drawOval(bowlRect, outline);
+      const offsets = [
+        Offset(-0.42, -0.10),
+        Offset(-0.14, -0.18),
+        Offset(0.16, -0.16),
+        Offset(0.42, -0.06),
+        Offset(-0.30, 0.08),
+        Offset(0.00, 0.04),
+        Offset(0.28, 0.10),
+        Offset(-0.16, 0.22),
+        Offset(0.14, 0.22),
+      ];
+      final beanFill = Paint()..color = const Color(0xFFF3D58D);
+      final beanHilite = Paint()..color = const Color(0xFFFFF8DC);
+      final beanHilum = Paint()..color = const Color(0xFF6D4C41);
+      for (final o in offsets) {
+        final c = center + Offset(o.dx * radius, o.dy * radius);
+        canvas.drawOval(
+          Rect.fromCenter(center: c, width: radius * 0.34, height: radius * 0.26),
+          beanFill,
+        );
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: c - Offset(radius * 0.04, radius * 0.04),
+            width: radius * 0.12,
+            height: radius * 0.08,
+          ),
+          beanHilite,
+        );
+        canvas.drawCircle(c + Offset(radius * 0.04, radius * 0.02), 1.3, beanHilum);
+      }
+      break;
+
+    case 'ginger':
+      final rootColor = Paint()..color = const Color(0xFFE9C789);
+      final tipColor = Paint()..color = const Color(0xFFF48FB1);
+      for (final lobes in [
+        Rect.fromCenter(center: center, width: radius * 1.15, height: radius * 0.64),
+        Rect.fromCenter(
+          center: center + Offset(-radius * 0.42, -radius * 0.24),
+          width: radius * 0.56,
+          height: radius * 0.46,
+        ),
+        Rect.fromCenter(
+          center: center + Offset(radius * 0.46, -radius * 0.18),
+          width: radius * 0.58,
+          height: radius * 0.44,
+        ),
+      ]) {
+        canvas.drawOval(lobes, rootColor);
+        canvas.drawOval(lobes, outline);
+      }
+      canvas.drawCircle(
+        center + Offset(-radius * 0.55, -radius * 0.38),
+        radius * 0.14,
+        tipColor,
+      );
+      canvas.drawCircle(
+        center + Offset(radius * 0.58, -radius * 0.30),
+        radius * 0.13,
+        tipColor,
+      );
+      break;
+
+    case 'milk':
+      final bottle = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: center + Offset(0, radius * 0.08),
+          width: radius * 0.92,
+          height: radius * 1.48,
+        ),
+        const Radius.circular(10),
+      );
+      canvas.drawRRect(bottle, Paint()..color = const Color(0xFFFAFAFA));
+      canvas.drawRRect(bottle, outline);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: center - Offset(0, radius * 0.72),
+            width: radius * 0.58,
+            height: radius * 0.26,
+          ),
+          const Radius.circular(4),
+        ),
+        Paint()..color = GameColors.cleanTeal,
+      );
+      break;
+
     default:
       final color = visualKey == 'tomato'
           ? (spoilageSign != SpoilageSign.none
               ? const Color(0xFFC65D57)
               : const Color(0xFFEF5350))
-          : visualKey == 'milk'
-              ? Colors.white
-              : const Color(0xFF81C784);
+          : const Color(0xFF81C784);
       canvas.drawCircle(center, radius * 0.68, Paint()..color = color);
       canvas.drawCircle(center, radius * 0.68, outline);
   }
 
   // Distinct spoilage visual cues
+  drawSpoilageEffectOverlay(
+    canvas: canvas,
+    center: center,
+    radius: radius,
+    spoilageSign: spoilageSign,
+  );
+}
+
+/// Renders explicit spoilage symptoms (mold fuzz, stink waves, slime bubbles,
+/// or container gas bulge) over vector or PNG food icons when needed.
+void drawSpoilageEffectOverlay({
+  required Canvas canvas,
+  required Offset center,
+  required double radius,
+  required SpoilageSign spoilageSign,
+}) {
+  if (spoilageSign == SpoilageSign.none) return;
   if (spoilageSign == SpoilageSign.mold) {
     final moldDark = Paint()..color = const Color(0xFF263B23);
-    final moldFuzz = Paint()..color = Colors.white.withValues(alpha: 0.85);
-    canvas.drawCircle(center + Offset(-7, -3), 4.4, moldDark);
-    canvas.drawCircle(center + Offset(8, 3), 5.0, moldDark);
-    canvas.drawCircle(center + Offset(-1, 6), 3.6, moldFuzz);
-    canvas.drawCircle(center + Offset(7, -6), 2.8, moldFuzz);
+    final moldFuzz = Paint()..color = Colors.white.withValues(alpha: 0.88);
+    final thread = Paint()
+      ..color = Colors.white.withValues(alpha: 0.72)
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(center + Offset(-7, -3), 4.6, moldDark);
+    canvas.drawCircle(center + Offset(8, 3), 5.2, moldDark);
+    canvas.drawCircle(center + Offset(-1, 6), 3.8, moldFuzz);
+    canvas.drawCircle(center + Offset(7, -6), 3.0, moldFuzz);
+    canvas.drawLine(center + const Offset(-10, -5), center + const Offset(-4, -1), thread);
+    canvas.drawLine(center + const Offset(5, 1), center + const Offset(11, 5), thread);
   } else if (spoilageSign == SpoilageSign.foulSmell ||
       spoilageSign == SpoilageSign.discoloration) {
     final stinkPaint = Paint()

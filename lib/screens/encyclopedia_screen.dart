@@ -8,8 +8,8 @@ import '../widgets/cartoon_visuals.dart';
 import '../widgets/character/character_portrait.dart';
 import '../widgets/shimmer_card.dart';
 
-/// Landscape Split-View Encyclopedia featuring all 6 preservation methods,
-/// the Food Spoilage Warning Guide, and the 4 Academic References from docs/03.
+/// Leather-bound Field Journal Split-View Encyclopedia featuring all 6
+/// preservation methods, Food Spoilage Warning Guide, and 4 Academic References.
 class EncyclopediaScreen extends StatefulWidget {
   const EncyclopediaScreen({super.key});
 
@@ -22,17 +22,30 @@ class _EncyclopediaScreenState extends State<EncyclopediaScreen> {
   int _selectedIndex = 0;
 
   @override
+  void initState() {
+    super.initState();
+    AudioService.instance.playBgm(BgmTrack.menu);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: GameColors.creamBackground,
+      backgroundColor: const Color(0xFFF6EDD9),
       body: SafeArea(
         child: Column(
           children: [
-            // Top bar
+            // Stitched Leather Field-Journal Spine Header
             Container(
-              height: 50,
+              height: 52,
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              color: GameColors.cleanTeal,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF5D4037), Color(0xFF3E2723)],
+                ),
+                border: Border(
+                  bottom: BorderSide(color: Color(0xFFD7A86E), width: 2.2),
+                ),
+              ),
               child: Row(
                 children: [
                   IconButton(
@@ -40,35 +53,44 @@ class _EncyclopediaScreenState extends State<EncyclopediaScreen> {
                       AudioService.instance.playButtonClick();
                       Navigator.of(context).pop();
                     },
-                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.menu_book_rounded,
+                    color: GameColors.yellowLight,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
-                      'สารานุกรมการถนอมอาหารและความปลอดภัยทางอาหาร',
+                      'สมุดบันทึกสารานุกรมการถนอมอาหารและความปลอดภัยทางอาหาร',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            // Split body with responsive rail width + shimmer light reflection
+            // Split book layout: tabbed parchment bookmarks left, cream notebook paper right
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final railWidth =
-                      (constraints.maxWidth * 0.28).clamp(170.0, 235.0);
+                      (constraints.maxWidth * 0.28).clamp(170.0, 238.0);
                   return Row(
                     children: [
-                      // Left navigation rail
+                      // Left parchment bookmark rail
                       Material(
-                        color: GameColors.creamCard,
+                        color: const Color(0xFFF2E4C9),
                         child: SizedBox(
                           width: railWidth,
                           child: ListView(
@@ -88,12 +110,12 @@ class _EncyclopediaScreenState extends State<EncyclopediaScreen> {
                                   selected: selected,
                                   accentColor: GameColors.greenPrimary,
                                   onTap: () {
-                                    AudioService.instance.playButtonClick();
+                                    AudioService.instance.playPageOrLabel();
                                     setState(() => _selectedIndex = idx);
                                   },
                                 );
                               }),
-                              const Divider(height: 10),
+                              const Divider(height: 10, color: Color(0xFFC5B191)),
                               _NavTopicTile(
                                 title: 'สัญญาณอาหารเสื่อมสภาพ',
                                 subtitle: 'Spoilage Checklist',
@@ -101,7 +123,7 @@ class _EncyclopediaScreenState extends State<EncyclopediaScreen> {
                                 selected: _selectedIndex == 6,
                                 accentColor: GameColors.dangerRed,
                                 onTap: () {
-                                  AudioService.instance.playButtonClick();
+                                  AudioService.instance.playPageOrLabel();
                                   setState(() => _selectedIndex = 6);
                                 },
                               ),
@@ -112,7 +134,7 @@ class _EncyclopediaScreenState extends State<EncyclopediaScreen> {
                                 selected: _selectedIndex == 7,
                                 accentColor: GameColors.orangePrimary,
                                 onTap: () {
-                                  AudioService.instance.playButtonClick();
+                                  AudioService.instance.playPageOrLabel();
                                   setState(() => _selectedIndex = 7);
                                 },
                               ),
@@ -120,28 +142,44 @@ class _EncyclopediaScreenState extends State<EncyclopediaScreen> {
                           ),
                         ),
                       ),
-                      const VerticalDivider(
-                          width: 1, color: GameColors.woodWarm),
-                      // Right detail pane with MINT study guide + Shimmer light reflection
+                      // Stitched center book-spine divider
+                      Container(
+                        width: 4,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Color(0xFFBCAAA4),
+                              Color(0xFF8D6E63),
+                              Color(0xFFD7CCC8),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // Right eye-friendly notebook page
                       Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _MintEncyclopediaStrip(topicIndex: _selectedIndex),
-                              const SizedBox(height: 10),
-                              ShimmerCard(
-                                triggerKey: _selectedIndex,
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 240),
-                                  child: KeyedSubtree(
-                                    key: ValueKey<int>(_selectedIndex),
-                                    child: _buildDetailContent(),
+                        child: Container(
+                          color: const Color(0xFFFFFDF5),
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _MintEncyclopediaStrip(
+                                  topicIndex: _selectedIndex,
+                                ),
+                                const SizedBox(height: 10),
+                                ShimmerCard(
+                                  triggerKey: _selectedIndex,
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 240),
+                                    child: KeyedSubtree(
+                                      key: ValueKey<int>(_selectedIndex),
+                                      child: _buildDetailContent(),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -165,13 +203,20 @@ class _EncyclopediaScreenState extends State<EncyclopediaScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: GameColors.greenSoft,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: GameColors.greenLight, width: 2),
+                  color: const Color(0xFFFFF8E7),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: GameColors.woodLight, width: 2.2),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black12,
+                      offset: Offset(0, 3),
+                      blurRadius: 4,
+                    ),
+                  ],
                 ),
-                child: CartoonFoodIcon(visualKey: guide.visualKey, size: 54),
+                child: CartoonFoodIcon(visualKey: guide.visualKey, size: 62),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -235,7 +280,7 @@ class _EncyclopediaScreenState extends State<EncyclopediaScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: GameColors.creamCard,
+              color: const Color(0xFFFFFBF0),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: GameColors.woodWarm, width: 1.5),
             ),
@@ -368,14 +413,12 @@ class _NavTopicTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: Material(
-        color: selected
-            ? accentColor.withValues(alpha: 0.14)
-            : GameColors.creamCard,
+        color: selected ? const Color(0xFFFFFDF5) : const Color(0xFFFAF0DA),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: selected ? accentColor : Colors.transparent,
-            width: 1.5,
+            color: selected ? accentColor : const Color(0xFFD7C4A4),
+            width: selected ? 2.0 : 1.2,
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -383,7 +426,8 @@ class _NavTopicTile extends StatelessWidget {
           dense: true,
           visualDensity: VisualDensity.compact,
           onTap: onTap,
-          leading: Icon(icon, color: selected ? accentColor : GameColors.textMuted),
+          leading:
+              Icon(icon, color: selected ? accentColor : GameColors.textMuted),
           title: Text(
             title,
             maxLines: 1,
@@ -481,24 +525,25 @@ class _MintEncyclopediaStrip extends StatelessWidget {
       decoration: BoxDecoration(
         color: danger ? GameColors.dangerSoft : GameColors.tealSoft,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accent, width: 1.5),
+        border: Border.all(color: accent, width: 1.6),
       ),
       child: Row(
         children: [
           MintPortrait(
             expression: remark.expression,
-            size: 46,
+            size: 58,
             showFrame: false,
+            isDangerTint: danger,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               'มิ้น: ${remark.textTh}',
               style: const TextStyle(
                 color: GameColors.textDark,
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
+                fontWeight: FontWeight.w700,
+                height: 1.32,
               ),
             ),
           ),

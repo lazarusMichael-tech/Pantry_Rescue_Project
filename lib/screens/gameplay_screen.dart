@@ -57,6 +57,11 @@ class _GameplayScreenState extends State<GameplayScreen>
       _controller,
       startExpandedOnFirstPlay: !_showTutorial,
     );
+    AudioService.instance.playBgm(
+      widget.level.timeLimitSeconds != null
+          ? BgmTrack.crisis
+          : BgmTrack.gameplay,
+    );
   }
 
   @override
@@ -66,6 +71,9 @@ class _GameplayScreenState extends State<GameplayScreen>
         state == AppLifecycleState.hidden) {
       _controller.pause();
       _characterController.setPaused(true);
+      AudioService.instance.pauseBgm();
+    } else if (state == AppLifecycleState.resumed) {
+      AudioService.instance.resumeBgm();
     }
   }
 
@@ -126,6 +134,7 @@ class _GameplayScreenState extends State<GameplayScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    AudioService.instance.stopFoley();
     _controller.removeListener(_onGameStateChanged);
     _characterController.dispose();
     _flameGame.cleanup();

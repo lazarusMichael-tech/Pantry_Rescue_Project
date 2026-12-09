@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/food_asset_catalog.dart';
 import '../game/components/ingredient_token_component.dart';
 import '../models/ingredient.dart';
 import '../utils/game_constants.dart';
 
-/// Clean 2D Cartoon widget wrapper that delegates drawing to CustomPainter
-/// (or loads [assetPath] automatically once real PNG artwork is added later).
+/// Clean 2D food & container icon widget that renders appetizing transparent PNG
+/// artwork from `assets/images/foods/` when available, with layered spoilage
+/// cues when needed and upgraded multi-layer CustomPainter fallback for tests.
 class CartoonFoodIcon extends StatelessWidget {
   const CartoonFoodIcon({
     super.key,
@@ -22,15 +24,43 @@ class CartoonFoodIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (assetPath != null && assetPath!.isNotEmpty) {
-      return Image.asset(
-        assetPath!,
+    final resolvedPath = assetPath ??
+        FoodAssetCatalog.assetPathFor(
+          visualKey,
+          spoilageSign: spoilageSign,
+        );
+
+    if (resolvedPath != null && resolvedPath.isNotEmpty) {
+      final image = Image.asset(
+        resolvedPath,
         width: size,
         height: size,
         fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
         errorBuilder: (context, error, stackTrace) => _paintedIcon(),
       );
+
+      if (FoodAssetCatalog.needsSpoilageOverlay(visualKey, spoilageSign)) {
+        return SizedBox(
+          width: size,
+          height: size,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              image,
+              IgnorePointer(
+                child: CustomPaint(
+                  size: Size.square(size),
+                  painter: _SpoilageOverlayPainter(spoilageSign: spoilageSign),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+      return image;
     }
+
     return _paintedIcon();
   }
 
@@ -46,6 +76,28 @@ class CartoonFoodIcon extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SpoilageOverlayPainter extends CustomPainter {
+  const _SpoilageOverlayPainter({required this.spoilageSign});
+
+  final SpoilageSign spoilageSign;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.shortestSide * 0.42;
+    drawSpoilageEffectOverlay(
+      canvas: canvas,
+      center: center,
+      radius: radius,
+      spoilageSign: spoilageSign,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpoilageOverlayPainter oldDelegate) =>
+      oldDelegate.spoilageSign != spoilageSign;
 }
 
 class _CartoonFoodPainter extends CustomPainter {

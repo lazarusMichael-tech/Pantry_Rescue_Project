@@ -16,6 +16,7 @@ import 'components/kitchen_background_component.dart';
 import 'components/packaging_minigame_components.dart';
 import 'components/station_zone_component.dart';
 import 'components/sun_drying_components.dart';
+import 'systems/food_sprite_cache.dart';
 import 'systems/gameplay_controller.dart';
 import 'systems/packaging_label_validator.dart';
 
@@ -45,6 +46,7 @@ class PantryRescueGame extends FlameGame {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
+    unawaited(FoodSpriteCache.instance.warmUpAll());
     _background = KitchenBackgroundComponent(
       themeKey: controller.level.themeKey,
       gameSize: size,

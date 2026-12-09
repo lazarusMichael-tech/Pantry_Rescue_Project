@@ -37,7 +37,7 @@ class CharacterDialogueBox extends StatelessWidget {
       onTap: isTap ? onTapNext : null,
       child: Container(
         width: double.infinity,
-        padding: EdgeInsets.all(compact ? 8 : 10),
+        padding: EdgeInsets.all(compact ? 6 : 10),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(14),
@@ -96,18 +96,18 @@ class CharacterDialogueBox extends StatelessWidget {
                 ],
               ],
             ),
-            SizedBox(height: compact ? 5 : 6),
+            SizedBox(height: compact ? 2 : 5),
             Text(
               line.textTh,
               style: TextStyle(
                 color: GameColors.textDark,
-                fontSize: compact ? 11.5 : 12.2,
+                fontSize: compact ? 10.5 : 12.0,
                 fontWeight: FontWeight.w600,
-                height: 1.35,
+                height: compact ? 1.24 : 1.35,
               ),
             ),
             if (isTap && (onTapNext != null || onSkip != null)) ...[
-              const SizedBox(height: 6),
+              SizedBox(height: compact ? 3 : 6),
               Align(
                 alignment: Alignment.centerRight,
                 child: Wrap(
@@ -123,10 +123,10 @@ class CharacterDialogueBox extends StatelessWidget {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(8),
                           onTap: onSkip,
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.symmetric(
                               horizontal: 8,
-                              vertical: 4,
+                              vertical: compact ? 3 : 4,
                             ),
                             child: Text(
                               'ข้าม',
@@ -147,9 +147,9 @@ class CharacterDialogueBox extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                           onTap: onTapNext,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
+                            padding: EdgeInsets.symmetric(
                               horizontal: 10,
-                              vertical: 5,
+                              vertical: compact ? 3 : 5,
                             ),
                             child: Text(
                               hasNextLine ? 'ถัดไป' : 'เข้าใจแล้ว',

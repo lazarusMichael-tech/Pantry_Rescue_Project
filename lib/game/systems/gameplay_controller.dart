@@ -348,7 +348,11 @@ class GameplayController extends ChangeNotifier {
           cause: GameOverReason.packagingOrStorageFailed,
         );
       } else {
-        _remainingSeconds = current - 1;
+        final nextSeconds = current - 1;
+        _remainingSeconds = nextSeconds;
+        if (nextSeconds <= 15) {
+          _audio.playTimerTick();
+        }
         _safeNotify();
       }
     });
@@ -422,6 +426,7 @@ class GameplayController extends ChangeNotifier {
   void pause() {
     if (_isPaused || _disposed) return;
     _isPaused = true;
+    _audio.stopFoley();
     // Cancel active timers immediately while paused so zero background ticks leak
     _countdownTimer?.cancel();
     _countdownTimer = null;
@@ -615,9 +620,16 @@ class GameplayController extends ChangeNotifier {
 
       if (level.minigameType == LevelMinigameType.picklingOrder) {
         picklingSim.applyStep(step.orderIndex);
+        if (step.orderIndex == 1) {
+          _audio.playGlassJarClink();
+        } else if (step.orderIndex <= 3) {
+          _audio.playBrineBottle();
+        } else {
+          _audio.playSuccess();
+        }
+      } else {
+        _audio.playSuccess();
       }
-
-      _audio.playSuccess();
       _setFeedback(
         'ขั้นตอนที่ ${step.orderIndex} ถูกต้อง! ${step.detailTh}',
         FeedbackType.success,
@@ -693,7 +705,7 @@ class GameplayController extends ChangeNotifier {
     _correctActions++;
     sunDryingSim.coverNet();
     _score += 80;
-    _audio.playSuccess();
+    _audio.playSunMeshNet();
     _setFeedback('กางมุ้งตาข่ายกันฝุ่นและแมลงวันเรียบร้อย! +80', FeedbackType.success);
     _emitFlameEvent('+80 กางมุ้งปลอดภัย', true);
     _checkSunDryingComplete();
@@ -710,7 +722,7 @@ class GameplayController extends ChangeNotifier {
     _correctActions++;
     sunDryingSim.swatPest();
     _score += 50;
-    _audio.playSliceOrWash();
+    _audio.playFlySwat();
     _setFeedback(
       'ไล่แมลงวันและฝุ่นออกแล้ว ($pestsCleared/$pestsTarget)',
       FeedbackType.success,
@@ -736,7 +748,7 @@ class GameplayController extends ChangeNotifier {
     }
     _correctActions++;
     _score += 70;
-    _audio.playSuccess();
+    _audio.playSunMeshNet();
     _setFeedback(
       'พลิกด้านรับแสงแดดและลมทั่วถึง ($sunFlips/$sunFlipsTarget)',
       FeedbackType.success,
@@ -803,7 +815,7 @@ class GameplayController extends ChangeNotifier {
     _correctActions++;
     fermentationSim.stabilizeWarmth();
     _score += 35;
-    _audio.playSliceOrWash();
+    _audio.playBrineBottle();
     _setFeedback('ปรับสภาพแวดล้อมให้อยู่ในจุดร่มสะอาดเหมาะสมสำหรับจุลินทรีย์ดี!', FeedbackType.success);
     _emitFlameEvent('+35 คุมอุณหภูมิหมัก', true);
     if (fermentationSim.isComplete) {
@@ -864,7 +876,7 @@ class GameplayController extends ChangeNotifier {
     _correctActions++;
     thermalSim.stir();
     _score += 70;
-    _audio.playSliceOrWash();
+    _audio.playJamPotStir();
     _setFeedback(
       'กวนสม่ำเสมอไม่ให้ไหม้ก้นหม้อ ($jamStirProgress%)',
       FeedbackType.success,
@@ -902,7 +914,13 @@ class GameplayController extends ChangeNotifier {
       _labelsOverlapping = false;
       _packagingStage = PackagingStage.manualLabeling;
       _score += 70;
-      _audio.playSuccess();
+      if (containerId.contains('jar')) {
+        _audio.playGlassJarClink();
+      } else if (containerId.contains('can')) {
+        _audio.playCanMetalCheck();
+      } else {
+        _audio.playSuccess();
+      }
       _emitFlameEvent('+70 เลือกภาชนะถูก!', true);
       _setFeedback(
         chosenOpt.feedbackTh.isNotEmpty
@@ -935,10 +953,15 @@ class GameplayController extends ChangeNotifier {
       return;
     }
 
+    final wasFoodPlaced = _checkedLabelFields.contains('ชื่ออาหาร');
+    final wasDatePlaced = _checkedLabelFields.contains('วันที่ผลิต');
     _checkedLabelFields.clear();
     if (foodNamePlaced) _checkedLabelFields.add('ชื่ออาหาร');
     if (datePlaced) _checkedLabelFields.add('วันที่ผลิต');
     _labelsOverlapping = isOverlapping;
+
+    final newlyPlaced = (!wasFoodPlaced && foodNamePlaced) ||
+        (!wasDatePlaced && datePlaced);
 
     if (notifyOverlapWarning && isOverlapping) {
       _audio.playError();
@@ -949,12 +972,18 @@ class GameplayController extends ChangeNotifier {
       _emitFlameEvent('ฉลากทับกัน! ขยับแยกหน่อย', false);
       _safeNotify();
     } else if (canSealCurrentPackage) {
+      if (newlyPlaced) {
+        _audio.playPageOrLabel();
+      }
       _setFeedback(
         'แปะฉลากครบถ้วนและชัดเจนแล้ว! กดปุ่ม [ซีลปิดผนึก!] เพื่อปิดผนึกได้เลย',
         FeedbackType.success,
       );
       _safeNotify();
     } else {
+      if (newlyPlaced) {
+        _audio.playPageOrLabel();
+      }
       _safeNotify();
     }
   }
@@ -969,7 +998,7 @@ class GameplayController extends ChangeNotifier {
       _checkedLabelFields.remove(field);
     } else {
       _checkedLabelFields.add(field);
-      _audio.playButtonClick();
+      _audio.playPageOrLabel();
     }
     _safeNotify();
   }
@@ -978,7 +1007,7 @@ class GameplayController extends ChangeNotifier {
   void beginSealPackagingTask() {
     if (!canSealCurrentPackage || _isPaused || _disposed) return;
     _packagingStage = PackagingStage.sealingAnimation;
-    _audio.playSliceOrWash();
+    _audio.playGlassJarClink();
     _setFeedback(
       'กำลังซีลปิดผนึกและตรวจสอบรอยต่อภาชนะ...',
       FeedbackType.info,
@@ -1086,7 +1115,7 @@ class GameplayController extends ChangeNotifier {
       _completedFifoIds.add(item.id);
       _nextExpectedFifoOrder++;
       _score += 90;
-      _audio.playSuccess();
+      _audio.playCanMetalCheck();
       _setFeedback(
         'จัดเรียง FIFO ลำดับที่ ${item.fifoOrder}: ${item.nameTh} (${item.manufacturedDate})',
         FeedbackType.success,
@@ -1109,6 +1138,7 @@ class GameplayController extends ChangeNotifier {
   void _advanceToQualityCheck() {
     _minigameTickTimer?.cancel();
     _minigameTickTimer = null;
+    _audio.stopFoley();
     _phase = GameplayPhase.qualityCheck;
     _setFeedback(
       'ขั้นตอนสำคัญ: ตรวจคัดแยกอาหารปลอดภัย vs อาหารเสื่อมสภาพ (Quality Check)',
@@ -1140,7 +1170,13 @@ class GameplayController extends ChangeNotifier {
       } else {
         _score += 100;
       }
-      _audio.playSuccess();
+      if (currentItem.visualKey.contains('can')) {
+        _audio.playCanMetalCheck();
+      } else if (currentItem.visualKey.contains('jar')) {
+        _audio.playGlassJarClink();
+      } else {
+        _audio.playSuccess();
+      }
       _setFeedback(currentItem.explanationTh, FeedbackType.success);
       _emitFlameEvent(
         currentItem.isSafe ? '+100 ผ่านเกณฑ์ปลอดภัย' : '+130 คัดของเสียทิ้งทัน!',
@@ -1169,7 +1205,7 @@ class GameplayController extends ChangeNotifier {
     _cancelAllTimers();
     _score += _hearts * 50;
     _phase = GameplayPhase.completed;
-    _audio.playStarChime();
+    _audio.playMissionCompleteFanfare();
     _emitCharacterEvent(CharacterGameEventType.missionComplete);
     _safeNotify();
   }
