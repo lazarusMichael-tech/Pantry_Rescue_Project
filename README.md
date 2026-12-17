@@ -1,17 +1,136 @@
-# pantry_rescue
+# PANTRY RESCUE - ครัวกู้ภัย ภารกิจถนอมอาหาร
 
-A new Flutter project.
+เกมจำลองการถนอมอาหารแนว 2D สำหรับพัฒนาความเข้าใจเรื่องการจัดการวัตถุดิบ การแปรรูปอาหาร การบรรจุหีบห่อ การจัดเก็บ และความมั่นคงทางอาหารในสถานการณ์ภัยพิบัติ
 
-## Getting Started
+พัฒนาด้วย **Flutter**, **Dart** และ **Flame** หน้าจอหลักออกแบบสำหรับมือถือแนวนอน โดยเนื้อหาและภารกิจส่วนใหญ่ใช้ภาษาไทย
 
-This project is a starting point for a Flutter application.
+## แนวเกมและฟีเจอร์
 
-A few resources to get you started if this is your first Flutter project:
+- 10 ด่านเนื้อหา ตั้งแต่พื้นฐานการถนอมอาหารจนถึงภารกิจสนับสนุนผู้ประสบภัย
+- ระบบวัตถุดิบ ความสดของอาหาร และการตรวจสอบสัญญาณอาหารเสีย
+- มินิเกมการอบแห้ง ตากแห้ง ดอง หมัก แปรรูป บรรจุภัณฑ์ และจัดคลัง
+- ระบบคะแนน หัวใจ ดาวประจำด่าน และปลดล็อกด่านถัดไป
+- ระบบบันทึกความคืบหน้าด้วย `SharedPreferences`
+- ระบบบทสนทนาและตัวละครผู้ช่วยชื่อ MINT
+- ระบบ BGM และ SFX พร้อมการตั้งค่าเสียง
+- สารานุกรมถนอมอาหาร สัญญาณอาหารเสีย และข้อมูลความปลอดภัยทางอาหาร
+- ฉากจบหลายระดับและหน้าจอจบเกมตามผลการเล่น
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## ด่านในเกม
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| ด่าน | หัวข้อ |
+| --- | --- |
+| 1 | รู้จักการถนอมอาหาร |
+| 2 | การอบแห้ง |
+| 3 | การตากแห้ง |
+| 4 | การดอง |
+| 5 | การหมัก |
+| 6 | การแปรรูปอาหาร |
+| 7 | การบรรจุภัณฑ์ |
+| 8 | การจัดคลังเสบียง |
+| 9 | ภารกิจช่วยเหลือผู้ประสบภัย |
+| 10 | ภารกิจความมั่นคงทางอาหาร |
+
+## เทคโนโลยี
+
+- Dart
+- Flutter
+- Flame game engine
+- Material UI
+- SharedPreferences
+- audioplayers
+
+## ความต้องการเบื้องต้น
+
+- Flutter SDK ที่รองรับ Dart SDK ตามช่วงที่ระบุใน `pubspec.yaml`
+- Android Studio หรือ VS Code พร้อม Flutter/Dart extension
+- Android SDK และ Emulator หรืออุปกรณ์ Android สำหรับทดสอบบนมือถือ
+- Git
+
+ตรวจสอบสภาพแวดล้อม Flutter ด้วยคำสั่ง:
+
+```bash
+flutter doctor
+```
+
+## เริ่มต้นใช้งาน
+
+```bash
+git clone https://github.com/lazarusMichael-tech/Pantry_Rescue_Project.git
+cd Pantry_Rescue_Project
+flutter pub get
+flutter run
+```
+
+เกมล็อกการหมุนหน้าจอไว้ในโหมดแนวนอนทั้งซ้ายและขวา
+
+## คำสั่งพัฒนา
+
+ตรวจสอบโค้ด:
+
+```bash
+flutter analyze
+```
+
+รันชุดทดสอบ:
+
+```bash
+flutter test
+```
+
+รันไฟล์ Android APK สำหรับ debug:
+
+```bash
+flutter build apk --debug
+```
+
+ไฟล์ APK จะอยู่ที่ `build/app/outputs/flutter-apk/app-debug.apk`
+
+รันบนแพลตฟอร์มอื่นได้ด้วย Flutter device target ที่ระบบรองรับ เช่น:
+
+```bash
+flutter devices
+flutter run -d <device-id>
+```
+
+## โครงสร้างโครงการ
+
+```text
+lib/
+├── main.dart                 # จุดเริ่มต้นแอปและตั้งค่าแนวนอน
+├── data/                     # ข้อมูลด่าน วัตถุดิบ สารานุกรม และบทเนื้อเรื่อง
+├── game/                     # Flame game, components และระบบกลไกการเล่น
+│   ├── components/
+│   └── systems/
+├── models/                   # โมเดลด่าน วัตถุดิบ ความคืบหน้า และฉากจบ
+├── screens/                  # หน้าจอหลักของแอป
+├── services/                 # บันทึกข้อมูล เสียง และบทสนทนาของ MINT
+├── utils/                    # ค่าคงที่ สี และตัวช่วยเกม
+└── widgets/                  # วิดเจ็ต UI และองค์ประกอบภาพที่ใช้ซ้ำ
+
+assets/
+├── images/character/         # อวตารและท่าทาง MINT
+├── images/foods/             # ภาพวัตถุดิบ อาหารเสีย และบรรจุภัณฑ์
+├── images/ui/                # กราฟิกหน้าจอหลัก
+└── audio/                    # เพลงประกอบและเสียงเอฟเฟกต์
+
+test/                         # Widget และ unit tests
+docs/                         # เอกสารออกแบบ สถาปัตยกรรม และข้อกำหนดโครงการ
+```
+
+## การเก็บข้อมูลและเสียง
+
+- ความก้าวหน้าระดับ ดาว และการตั้งค่าเกมจะถูกบันทึกไว้ในเครื่องผ่าน `SharedPreferences`
+- การตั้งค่าไฟล์ภาพหรือเสียงให้เพิ่มลงในโฟลเดอร์ `assets/` และประกาศใน `pubspec.yaml`
+- แอปมี fallback สำหรับเสียงและกราฟิก เพื่อช่วยลดความเสี่ยงจากทรัพยากรที่โหลดไม่สำเร็จ
+
+## เอกสารเพิ่มเติม
+
+- `docs/01_Project_Design_Document.md` — ขอบเขตและออกแบบเกม
+- `docs/02_AI_Handoff_and_Antigravity_Prompt.md` — แนวทางการพัฒนา
+- `docs/03_Encyclopedia_References_and_Tasks.md` — เนื้อหาและแหล่งอ้างอิงสารานุกรม
+- `docs/05_Project_State_and_AI_Handoff.md` — สถานะโครงการ โครงสร้าง และการส่งมอบงาน
+
+## ข้อควรระวังด้านเนื้อหา
+
+เกมมีวัตถุประสงค์เพื่อการศึกษา ไม่ใช่คำแนะนำเชิงเทคนิคสำหรับการประมวลผลอาหารในชีวิตจริง สูตรและวิธีรักษาความปลอดภัยที่ใช้ในการผลิตควรได้รับการยืนยันตามมาตรฐานและคำแนะนำจากผู้เชี่ยวชาญด้านอาหาร หรือหน่วยงานสุขอนามัยท้องถิ่น
